@@ -2,9 +2,9 @@
   <img src="../branding/banner.png" width="550"/>
 </p>
 
-> [!WARNING]
+> [!NOTE]
 >
-> **File Browser is archived on 2026-09-01.** There will be no further releases and no security fixes. Existing releases and Docker images stay online. For the known unaddressed security issues and hardening guidance, read the [README](../README.md#security).
+> **This fork is actively maintained.** The original upstream was archived on 2026-09-01; this fork continues from `v2.63.23`, with development on `develop` and releases cut from `master`. For the known inherited security issues and hardening guidance, read the [README](../README.md#security).
 
 File Browser provides a file managing interface within a specified directory and it can be used to upload, delete, preview and edit your files. It is a **create-your-own-cloud**-kind of software where you can just install it on your server, direct it to a path and access your files through a nice web interface.
 

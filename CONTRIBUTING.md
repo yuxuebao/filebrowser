@@ -1,6 +1,6 @@
 # Building File Browser
 
-This project is archived on 2026-09-01. Pull requests are not accepted and no further changes are merged. This document is kept as build documentation for anyone wishing to build the project from source.
+This is a community-maintained fork of [File Browser](https://github.com/filebrowser/filebrowser), resumed after the upstream was archived on 2026-09-01. Bug fixes, security fixes and other improvements are welcome. Please target the `develop` branch with your pull requests. This document describes how to build the project from source.
 
 ## Project Structure
 
