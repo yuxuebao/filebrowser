@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.63.24](https://github.com/yuxuebao/filebrowser/compare/v2.63.23...v2.63.24) (2026-12-09)
+
+First release of the community-maintained fork, continuing from the archived
+upstream `v2.63.23`.
+
+### Features
+
+- Per-user token epoch: password changes and `POST /api/users/{id}/revoke`
+  invalidate all previously issued JWTs. A "Revoke sessions" action is
+  available on the user settings page. See [token revocation](docs/token-revocation.md).
+
+### Bug Fixes
+
+- Purge all expired share links; previously several expiring at once could
+  leave stale links behind or panic the listing code.
+- Replace two tests that duplicated production logic with tests that exercise
+  `scanFiles` and the real mobile stylesheet.
+
+### Other
+
+- Take over maintenance under `yuxuebao/filebrowser`: docs, ownership, CI
+  release chain, dependency updates and two unmaintained Go dependencies
+  replaced with the standard library.
+- Run CI on `develop`; dependency PRs target `develop`.
+
 ## [2.63.23](https://github.com/filebrowser/filebrowser/compare/v2.63.22...v2.63.23) (2026-07-27)
 ## [2.63.22](https://github.com/filebrowser/filebrowser/compare/v2.63.21...v2.63.22) (2026-07-27)
 
