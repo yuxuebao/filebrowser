@@ -377,6 +377,14 @@ func getServerSettings(v *viper.Viper, st *storage.Storage) (*settings.Server, e
 		log.Println("WARNING: read https://github.com/yuxuebao/filebrowser/issues/5199")
 	}
 
+	// Hook authentication executes an external command on every login. Fail
+	// loudly at startup if it is configured while the execution switch is off,
+	// otherwise every login would return 403 with no obvious cause.
+	if set, err := st.Settings.Get(); err == nil && set.AuthMethod == auth.MethodHookAuth && !server.EnableExec {
+		log.Println("WARNING: Hook authentication is configured but command execution is disabled.")
+		log.Println("WARNING: Logins will fail until --disable-exec=false is set explicitly.")
+	}
+
 	if server.FollowExternalSymlinks {
 		log.Println("WARNING: Following external symlinks enabled!")
 		log.Println("WARNING: Symlinks pointing outside a user's scope will be followed,")

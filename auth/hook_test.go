@@ -1,9 +1,12 @@
 package auth
 
 import (
+	"errors"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/filebrowser/filebrowser/v2/settings"
@@ -87,6 +90,69 @@ fi
 	}
 	if action != "auth" {
 		t.Fatalf("expected action %q, got %q", "auth", action)
+	}
+}
+
+// TestHookAuthRequiresExecEnabled verifies that the hook exec surface is
+// gated by the same --disable-exec switch as the command runner. A disabled
+// switch must reject the login before any command is spawned.
+func TestHookAuthRequiresExecEnabled(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses POSIX shell")
+	}
+
+	marker := filepath.Join(t.TempDir(), "executed")
+	script := writeHookScript(t, "touch "+marker+"\necho hook.action=auth\n")
+
+	a := &HookAuth{
+		Command: script,
+		Cred:    hookCred{Username: "alice", Password: "secret"},
+		Server:  &settings.Server{EnableExec: false},
+	}
+
+	req := httptest.NewRequest("POST", "/api/login", strings.NewReader(`{"username":"alice","password":"secret"}`))
+	_, err := a.Auth(req, &mockUserStore{}, &settings.Settings{}, &settings.Server{EnableExec: false})
+	if !errors.Is(err, os.ErrPermission) {
+		t.Fatalf("expected permission error when exec disabled, got %v", err)
+	}
+	if _, statErr := os.Stat(marker); statErr == nil {
+		t.Fatal("hook command executed even though exec was disabled")
+	}
+
+	// RunCommand itself must not be reachable with exec disabled.
+	a.Server = &settings.Server{EnableExec: false}
+	if _, err := a.RunCommand(); err == nil {
+		t.Fatal("RunCommand succeeded with exec disabled")
+	}
+}
+
+// TestRunCommandDoesNotLeakHostSecrets ensures hook commands inherit only the
+// allowlisted environment, never arbitrary host credentials.
+func TestRunCommandDoesNotLeakHostSecrets(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses POSIX shell")
+	}
+
+	marker := filepath.Join(t.TempDir(), "leaked")
+	t.Setenv("FB_TEST_HOST_SECRET", "should-not-appear")
+	script := writeHookScript(t, `if [ -n "$FB_TEST_HOST_SECRET" ]; then touch `+marker+`; fi
+echo hook.action=auth
+`)
+
+	a := &HookAuth{
+		Command: script,
+		Cred:    hookCred{Username: "alice", Password: "secret"},
+	}
+
+	action, err := a.RunCommand()
+	if err != nil {
+		t.Fatalf("RunCommand: %v", err)
+	}
+	if action != "auth" {
+		t.Fatalf("expected auth, got %q", action)
+	}
+	if _, statErr := os.Stat(marker); statErr == nil {
+		t.Fatal("host secret leaked into hook command environment")
 	}
 }
 

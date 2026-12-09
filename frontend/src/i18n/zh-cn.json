@@ -264,9 +264,9 @@
     "shareManagement": "分享管理",
     "shareDeleted": "分享已删除！",
     "singleClick": "单击打开文件/文件夹",
-    "sunsetBody": "This project is a community-maintained fork of the archived upstream File Browser. Security and bug fixes are accepted for the 2.63.x line. Keep the command runner disabled and do not expose this instance directly to the internet without authentication in front of it.",
-    "sunsetLink": "Read the fork's security policy and hardening guidance",
-    "sunsetTitle": "File Browser (maintenance fork)",
+    "sunsetBody": "本项目是已归档上游 File Browser 的社区维护分支，2.63.x 系列仍接受安全修复与缺陷修复。请保持命令执行功能禁用，且在未前置认证的情况下不要将此实例直接暴露到公网。",
+    "sunsetLink": "阅读本分支的安全策略与加固指南",
+    "sunsetTitle": "File Browser（社区维护分支）",
     "themes": {
       "default": "系统默认",
       "dark": "深色",

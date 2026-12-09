@@ -78,7 +78,12 @@ func (r *Runner) exec(raw, evt, path, dst string, user *users.User) error {
 		case "DESTINATION":
 			return dst
 		default:
-			return os.Getenv(key)
+			// Only allowlisted host variables may be expanded into hook
+			// arguments. This keeps server-side secrets out of commands.
+			if IsEnvAllowed(key) {
+				return os.Getenv(key)
+			}
+			return ""
 		}
 	}
 	for i, arg := range command {
@@ -90,11 +95,13 @@ func (r *Runner) exec(raw, evt, path, dst string, user *users.User) error {
 	}
 
 	cmd := exec.Command(command[0], command[1:]...)
-	cmd.Env = append(os.Environ(), fmt.Sprintf("FILE=%s", path))
-	cmd.Env = append(cmd.Env, fmt.Sprintf("SCOPE=%s", user.Scope))
-	cmd.Env = append(cmd.Env, fmt.Sprintf("TRIGGER=%s", evt))
-	cmd.Env = append(cmd.Env, fmt.Sprintf("USERNAME=%s", user.Username))
-	cmd.Env = append(cmd.Env, fmt.Sprintf("DESTINATION=%s", dst))
+	cmd.Env = SafeEnv(
+		fmt.Sprintf("FILE=%s", path),
+		fmt.Sprintf("SCOPE=%s", user.Scope),
+		fmt.Sprintf("TRIGGER=%s", evt),
+		fmt.Sprintf("USERNAME=%s", user.Username),
+		fmt.Sprintf("DESTINATION=%s", dst),
+	)
 
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout

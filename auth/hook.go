@@ -7,12 +7,12 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"os/exec"
 	"slices"
 	"strings"
 
 	fberrors "github.com/filebrowser/filebrowser/v2/errors"
 	"github.com/filebrowser/filebrowser/v2/files"
+	"github.com/filebrowser/filebrowser/v2/runner"
 	"github.com/filebrowser/filebrowser/v2/settings"
 	"github.com/filebrowser/filebrowser/v2/users"
 )
@@ -37,6 +37,13 @@ type HookAuth struct {
 
 // Auth authenticates the user via a json in content body.
 func (a *HookAuth) Auth(r *http.Request, usr users.Store, stg *settings.Settings, srv *settings.Server) (*users.User, error) {
+	// Hook authentication runs an external command on every login. Keep it
+	// behind the same execution switch as the command runner so that
+	// --disable-exec=true really disables every host-level exec surface.
+	if srv == nil || !srv.EnableExec {
+		return nil, fmt.Errorf("%w: hook authentication requires command execution to be enabled (--disable-exec=false)", os.ErrPermission)
+	}
+
 	var cred hookCred
 
 	if r.Body == nil {
@@ -83,13 +90,25 @@ func (a *HookAuth) LoginPage() bool {
 	return true
 }
 
-// RunCommand starts the hook command and returns the action
+// RunCommand starts the hook command and returns the action. Commands are
+// parsed with the same shlex-based parser as the command runner, and the child
+// receives only the allowlisted environment plus the two credential variables.
 func (a *HookAuth) RunCommand() (string, error) {
-	command := strings.Split(a.Command, " ")
+	// Defense in depth: Auth() already gates on the server switch, but
+	// RunCommand is exported and may be called directly. A configured server
+	// with exec disabled must never spawn the hook.
+	if a.Server != nil && !a.Server.EnableExec {
+		return "", fmt.Errorf("%w: command execution disabled", os.ErrPermission)
+	}
 
-	cmd := exec.Command(command[0], command[1:]...)
-	cmd.Env = append(os.Environ(), fmt.Sprintf("USERNAME=%s", a.Cred.Username))
-	cmd.Env = append(cmd.Env, fmt.Sprintf("PASSWORD=%s", a.Cred.Password))
+	cmd, err := runner.Command(a.Command, runner.SafeEnv(
+		fmt.Sprintf("USERNAME=%s", a.Cred.Username),
+		fmt.Sprintf("PASSWORD=%s", a.Cred.Password),
+	))
+	if err != nil {
+		return "", err
+	}
+
 	out, err := cmd.Output()
 	if err != nil {
 		return "", err
