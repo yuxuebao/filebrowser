@@ -2,11 +2,11 @@ package fbhttp
 
 import (
 	"log"
+	"net"
 	"net/http"
 	gopath "path"
 	"strconv"
-
-	"github.com/tomasen/realip"
+	"strings"
 
 	"github.com/filebrowser/filebrowser/v2/rules"
 	"github.com/filebrowser/filebrowser/v2/runner"
@@ -104,7 +104,7 @@ func handle(fn handleFunc, prefix string, store *storage.Storage, server *settin
 		})
 
 		if status >= 400 || err != nil {
-			clientIP := realip.FromRequest(r)
+			clientIP := clientIPFromRequest(r)
 			log.Printf("%s: %v %s %v", r.URL.Path, status, clientIP, err)
 		}
 
@@ -119,4 +119,59 @@ func handle(fn handleFunc, prefix string, store *storage.Storage, server *settin
 	})
 
 	return stripPrefix(prefix, handler)
+}
+
+// privateNetworks are the CIDR blocks that clientIPFromRequest skips while
+// scanning X-Forwarded-For, looking for the first public address.
+var privateNetworks = func() []*net.IPNet {
+	blocks := []string{
+		"127.0.0.1/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
+		"169.254.0.0/16", "::1/128", "fc00::/7", "fe80::/10",
+	}
+	nets := make([]*net.IPNet, 0, len(blocks))
+	for _, block := range blocks {
+		_, cidr, err := net.ParseCIDR(block)
+		if err == nil {
+			nets = append(nets, cidr)
+		}
+	}
+	return nets
+}()
+
+func isPrivateIP(address string) bool {
+	ip := net.ParseIP(address)
+	if ip == nil {
+		return false
+	}
+	for _, cidr := range privateNetworks {
+		if cidr.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+// clientIPFromRequest derives the client IP for error logging. It mirrors the
+// behavior of the retired tomasen/realip package: X-Forwarded-For's first
+// public address wins, then X-Real-Ip, then the connection's remote address.
+// NOTE: these headers are client-controlled unless a trusted proxy strips
+// them; the value is used for logging only, never for authorization.
+func clientIPFromRequest(r *http.Request) string {
+	xRealIP := r.Header.Get("X-Real-Ip")
+	xForwardedFor := r.Header.Get("X-Forwarded-For")
+
+	if xRealIP == "" && xForwardedFor == "" {
+		if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+			return host
+		}
+		return r.RemoteAddr
+	}
+
+	for _, address := range strings.Split(xForwardedFor, ",") {
+		address = strings.TrimSpace(address)
+		if address != "" && net.ParseIP(address) != nil && !isPrivateIP(address) {
+			return address
+		}
+	}
+	return xRealIP
 }
