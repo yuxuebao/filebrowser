@@ -2,29 +2,37 @@
 
 ## Supported Versions
 
-No version receives security fixes. The last planned release has already shipped and no further changes will be merged.
+This is a community-maintained fork of the archived upstream File Browser project. Security fixes are provided for the current `2.63.x` line of this fork.
 
 | Version | Supported |
 | ------- | --------- |
-| 2.x     | ❌        |
-| < 2.0   | ❌        |
+| 2.63.x (this fork, ≥ the first fork release) | ✅ |
+| ≤ v2.63.23 (archived upstream) | ❌ |
+| < 2.0 | ❌ |
+
+## Known inherited issues (out of scope for new reports)
+
+The following two classes were inherited from upstream and are documented in [README.md](README.md#security). Reports covering them will be closed as duplicates:
+
+1. **Command execution / runner / hooks** — the runner has a long history of advisories and would need a full rewrite. It is disabled by default; enabling it is equivalent to granting shell access.
+2. **Session / JWT handling** — sessions are self-contained JWTs that cannot be revoked before expiry.
+
+If you have a concrete, novel exploit against either class that materially changes the documented risk, report it privately with a clear explanation of why it is distinct.
 
 ## Before Reporting
 
-This project is being wound down. To avoid duplicates, first check the [existing advisories](https://github.com/filebrowser/filebrowser/security/advisories) and open issues, and confirm:
+To avoid duplicates, first check the [existing advisories](https://github.com/filebrowser/filebrowser/security/advisories) (inherited from upstream) and the open issues in this repository. Confirm:
 
-- **It concerns this project, not a fork.** Reports about code, features, or endpoints that don't exist here belong to the relevant fork.
-- **It isn't an already-known class** that remains unaddressed. Those are listed under [Security](README.md#security) in the README; reports covering them are likely to be closed as duplicates.
+- The issue concerns **this fork**, not an unrelated fork or the archived upstream.
+- It isn't one of the two inherited classes above.
 
 ## Reporting a Vulnerability
 
-Until 2026-09-01, report privately via the [Security](https://github.com/filebrowser/filebrowser/security) page. After that date this repository is read-only and reports can no longer be submitted.
-
-Please include, where possible:
+Report privately via the [Security](https://github.com/yuxuebao/filebrowser/security) page of this repository. Please include, where possible:
 
 - The commit the issue was found at
 - A plaintext proof of concept (no binaries)
 - Steps to reproduce
 - Recommended remediation, if any
 
-No fix will ship for any report: the last planned release has already shipped and no further changes will be merged. Reports may still be published as advisories so that people running File Browser can assess their exposure.
+You should receive an acknowledgement within a few days. Confirmed defects will be fixed in a subsequent `v2.63.x` release and disclosed through a GitHub security advisory on this repository.

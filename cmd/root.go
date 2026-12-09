@@ -55,7 +55,9 @@ var (
 	warnedFlags = map[string]bool{}
 )
 
-// TODO(remove): remove after July 2026.
+// migrateFlagNames keeps accepting the pre-2.63 kebab-case flag names for
+// backward compatibility with existing deployments. Kept intentionally in the
+// fork; removing it would break configurations that still use the old names.
 func migrateFlagNames(_ *pflag.FlagSet, name string) pflag.NormalizedName {
 	if newName, ok := flagNamesMigrations[name]; ok {
 
@@ -192,11 +194,6 @@ user created with the credentials from options "username" and "password".`,
 		}
 		setupLog(server.Log)
 
-		log.Println("NOTICE: File Browser is being wound down.")
-		log.Println("NOTICE: The project is archived on 2026-09-01, after which there will be no")
-		log.Println("NOTICE: further releases and no security fixes. Known unfixed issues are at")
-		log.Println("NOTICE: https://github.com/filebrowser/filebrowser/security/advisories")
-
 		root, err := filepath.Abs(server.Root)
 		if err != nil {
 			return err
@@ -330,7 +327,7 @@ func getServerSettings(v *viper.Viper, st *storage.Storage) (*settings.Server, e
 
 	if v.IsSet("baseURL") {
 		server.BaseURL = v.GetString("baseURL")
-		// TODO(remove): remove after July 2026.
+		// Backward compatibility: FB_BASEURL was renamed to FB_BASE_URL upstream.
 	} else if v := os.Getenv("FB_BASEURL"); v != "" {
 		log.Println("DEPRECATION NOTICE: Environment variable FB_BASEURL has been deprecated, use FB_BASE_URL instead")
 		server.BaseURL = v
@@ -377,7 +374,7 @@ func getServerSettings(v *viper.Viper, st *storage.Storage) (*settings.Server, e
 		log.Println("WARNING: Command Runner feature enabled!")
 		log.Println("WARNING: This feature has known security vulnerabilities and should not")
 		log.Println("WARNING: you fully understand the risks involved. For more information")
-		log.Println("WARNING: read https://github.com/filebrowser/filebrowser/issues/5199")
+		log.Println("WARNING: read https://github.com/yuxuebao/filebrowser/issues/5199")
 	}
 
 	if server.FollowExternalSymlinks {
