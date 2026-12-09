@@ -28,44 +28,40 @@ func NewStorage(back StorageBackend) *Storage {
 	return &Storage{back: back}
 }
 
+// pruneExpired removes expired links from an in-memory slice and from the
+// backend. Filtering into a new slice is important: mutating the slice while
+// ranging over it can skip entries and panic when several links expire at once.
+func pruneExpired(links []*Link, remove func(string) error) ([]*Link, error) {
+	now := time.Now().Unix()
+	kept := make([]*Link, 0, len(links))
+	for _, link := range links {
+		if link.Expire != 0 && link.Expire <= now {
+			if err := remove(link.Hash); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		kept = append(kept, link)
+	}
+	return kept, nil
+}
+
 // All wraps a StorageBackend.All.
 func (s *Storage) All() ([]*Link, error) {
 	links, err := s.back.All()
-
 	if err != nil {
 		return nil, err
 	}
-
-	for i, link := range links {
-		if link.Expire != 0 && link.Expire <= time.Now().Unix() {
-			if err := s.Delete(link.Hash); err != nil {
-				return nil, err
-			}
-			links = append(links[:i], links[i+1:]...)
-		}
-	}
-
-	return links, nil
+	return pruneExpired(links, s.Delete)
 }
 
 // FindByUserID wraps a StorageBackend.FindByUserID.
 func (s *Storage) FindByUserID(id uint) ([]*Link, error) {
 	links, err := s.back.FindByUserID(id)
-
 	if err != nil {
 		return nil, err
 	}
-
-	for i, link := range links {
-		if link.Expire != 0 && link.Expire <= time.Now().Unix() {
-			if err := s.Delete(link.Hash); err != nil {
-				return nil, err
-			}
-			links = append(links[:i], links[i+1:]...)
-		}
-	}
-
-	return links, nil
+	return pruneExpired(links, s.Delete)
 }
 
 // GetByHash wraps a StorageBackend.GetByHash.
@@ -93,21 +89,10 @@ func (s *Storage) GetPermanent(path string, id uint) (*Link, error) {
 // Gets wraps a StorageBackend.Gets
 func (s *Storage) Gets(path string, id uint) ([]*Link, error) {
 	links, err := s.back.Gets(path, id)
-
 	if err != nil {
 		return nil, err
 	}
-
-	for i, link := range links {
-		if link.Expire != 0 && link.Expire <= time.Now().Unix() {
-			if err := s.Delete(link.Hash); err != nil {
-				return nil, err
-			}
-			links = append(links[:i], links[i+1:]...)
-		}
-	}
-
-	return links, nil
+	return pruneExpired(links, s.Delete)
 }
 
 // Save wraps a StorageBackend.Save

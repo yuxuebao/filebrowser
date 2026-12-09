@@ -1,74 +1,92 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
-/**
- * Reproduces the path-building logic from scanFiles() in upload.ts (lines 118-138).
- *
- * readReaderContent() is called when traversing a dropped folder. The browser's
- * FileSystemDirectoryReader.readEntries() returns entries in batches — you must
- * call it repeatedly until it returns an empty array. Each recursive call in the
- * current code appends "/" to the directory, so the second batch and beyond get
- * double (or triple, etc.) slashes in the constructed fullPath.
- */
+// upload.ts pulls in constants.ts at module load, which reads window.FileBrowser.
+vi.hoisted(() => {
+  Object.defineProperty(globalThis, "window", {
+    value: {
+      FileBrowser: {},
+      location: {
+        origin: "http://localhost",
+        href: "http://localhost/",
+        pathname: "/",
+      },
+      history: { state: null, pushState: () => {}, replaceState: () => {} },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    },
+    configurable: true,
+  });
+});
 
-type Entry = { name: string; isFile: boolean; isDirectory: boolean };
+vi.mock("@/router", () => ({
+  default: { push: () => {}, replace: () => {} },
+}));
 
-function simulateScanFiles(dirName: string, entryBatches: Entry[][]): string[] {
-  const paths: string[] = [];
-  let batchIndex = 0;
+import { scanFiles } from "../upload";
 
-  // Mirrors readEntry() for files — records fullPath as `${directory}${file.name}`
-  function readEntry(entry: Entry, directory = ""): void {
-    if (entry.isFile) {
-      paths.push(`${directory}${entry.name}`);
-    }
-  }
+function fileEntry(name: string): FileSystemFileEntry {
+  const file = new File(["content"], name);
+  return {
+    isFile: true,
+    isDirectory: false,
+    name,
+    file: (callback: (file: File) => void) => callback(file),
+  } as unknown as FileSystemFileEntry;
+}
 
-  // Mirrors readReaderContent() from upload.ts lines 118-138
-  function readReaderContent(directory: string): void {
-    const entries =
-      batchIndex < entryBatches.length ? entryBatches[batchIndex] : [];
-    batchIndex++;
+function dirEntry(
+  name: string,
+  batches: FileSystemEntry[][]
+): FileSystemDirectoryEntry {
+  let index = 0;
+  return {
+    isFile: false,
+    isDirectory: true,
+    name,
+    createReader: () => ({
+      readEntries: (callback: (entries: FileSystemEntry[]) => void) => {
+        callback(batches[index++] ?? []);
+      },
+    }),
+  } as unknown as FileSystemDirectoryEntry;
+}
 
-    if (entries.length > 0) {
-      const dirWithSlash = directory.endsWith("/")
-        ? directory
-        : `${directory}/`;
-      for (const entry of entries) {
-        readEntry(entry, dirWithSlash);
-      }
-      readReaderContent(dirWithSlash);
-    }
-  }
-
-  // Initial call mirrors readEntry() for a directory — upload.ts line 111-114
-  readReaderContent(dirName);
-  return paths;
+function dataTransferWith(root: FileSystemEntry): DataTransfer {
+  return {
+    items: [{ kind: "file", webkitGetAsEntry: () => root }],
+    files: [],
+  } as unknown as DataTransfer;
 }
 
 describe("scanFiles path construction", () => {
-  it("should not produce double slashes when readEntries returns multiple batches", () => {
-    // Two batches: simulates a large directory where the browser splits
-    // readEntries() results across multiple calls
-    const paths = simulateScanFiles("TestFolder", [
-      [
-        { name: "file1.xlsx", isFile: true, isDirectory: false },
-        { name: "file2.xlsx", isFile: true, isDirectory: false },
-      ],
-      [{ name: "file3.xlsx", isFile: true, isDirectory: false }],
+  it("does not produce double slashes when readEntries returns multiple batches", async () => {
+    const root = dirEntry("TestFolder", [
+      [fileEntry("file1.xlsx"), fileEntry("file2.xlsx")],
+      [fileEntry("file3.xlsx")],
     ]);
 
-    expect(paths).toHaveLength(3);
+    const result = await scanFiles(dataTransferWith(root));
+    const paths = Array.isArray(result)
+      ? result.filter((item) => !item.isDir).map((item) => item.fullPath)
+      : [];
 
-    for (const p of paths) {
-      expect(p, `path "${p}" contains double slash`).not.toContain("//");
+    expect(paths).toEqual([
+      "TestFolder/file1.xlsx",
+      "TestFolder/file2.xlsx",
+      "TestFolder/file3.xlsx",
+    ]);
+    for (const path of paths) {
+      expect(path, `path "${path}" contains double slash`).not.toContain("//");
     }
   });
 
-  it("single batch should work fine (no regression)", () => {
-    const paths = simulateScanFiles("TestFolder", [
-      [{ name: "file1.xlsx", isFile: true, isDirectory: false }],
-    ]);
+  it("keeps a single-batch directory path intact", async () => {
+    const root = dirEntry("TestFolder", [[fileEntry("file1.xlsx")]]);
+    const result = await scanFiles(dataTransferWith(root));
 
+    const paths = Array.isArray(result)
+      ? result.filter((item) => !item.isDir).map((item) => item.fullPath)
+      : [];
     expect(paths).toEqual(["TestFolder/file1.xlsx"]);
   });
 });
