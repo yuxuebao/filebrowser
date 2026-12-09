@@ -32,7 +32,7 @@ Two known issue classes were inherited from upstream and remain present in this 
 - Keep the command runner disabled unless you fully trust every user with the Execute permission.
 - Terminate TLS and (where practical) add an authentication layer at a reverse proxy; do not expose the app directly to the internet.
 - Run it unprivileged, inside a container, with only the directory you intend to serve mounted into it.
-- Use short JWT expiry (`--token-expiration-time`) where the workflow allows.
+- Use short JWT expiry (`--tokenExpirationTime`) where the workflow allows.
 
 Security fixes for defects **other than the two classes above** are welcome. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 

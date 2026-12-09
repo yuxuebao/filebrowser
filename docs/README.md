@@ -49,3 +49,7 @@ Project-level documents live in the repository root: [README](../README.md), [Bu
 - **Customization**
 
   ![Customization settings](static/6.jpg)
+
+## Search behavior
+
+The search box matches against **file and directory names only** — it does not index or read file contents. Queries are case-insensitive by default (unless case-sensitive search is enabled in settings) and match substrings of each entry's name. There is no full-text index, so searching for a word that appears inside a document will not find it. If you need content search, index your files with an external tool and use File Browser for browsing and management.

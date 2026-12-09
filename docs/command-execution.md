@@ -2,7 +2,7 @@
 
 > [!CAUTION]
 >
-> The **hook runner**, **hook authentication** and **interactive shell** functionalities have been disabled for all existent and new installations by default from version v2.33.8 and onwards, due to continuous and known security vulnerabilities. You should only use these features if you are aware of all of the security risks involved. For more up to date information, consult issue [#5199](https://github.com/yuxuebao/filebrowser/issues/5199).
+> The **hook runner**, **hook authentication** and **interactive shell** functionalities have been disabled for all existent and new installations by default from version v2.33.8 and onwards, due to continuous and known security vulnerabilities. You should only use these features if you are aware of all of the security risks involved. For more up to date information, consult the upstream issue [#5199](https://github.com/filebrowser/filebrowser/issues/5199) (the original security disclosure; this fork does not host that issue tracker).
 
 All three features share a single execution gate (`--disable-exec`, default `true`) and a single command launcher. Hook commands are parsed with the same shell-style tokenizer, and child processes inherit only a small allowlist of host variables (`PATH`, locale, timezone, temp directory) plus the variables each feature documents below. Server-side secrets such as database passwords, API tokens and cloud credentials are never passed to hook commands.
 

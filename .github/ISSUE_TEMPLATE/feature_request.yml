@@ -1,0 +1,41 @@
+name: Feature Request
+description: Suggest an idea or improvement for this fork.
+labels: [enhancement, 'waiting: triage']
+body:
+  - type: checkboxes
+    attributes:
+      label: Checklist
+      description: Please verify that you've followed these steps
+      options:
+        - label: This is a feature request, not a bug report or a question.
+          required: true
+        - label: I have searched the [issue tracker](https://github.com/yuxuebao/filebrowser/issues?q=is%3Aissue) and [Discussions](https://github.com/yuxuebao/filebrowser/discussions) for a similar request.
+          required: true
+  - type: textarea
+    attributes:
+      label: Problem
+      description: |
+        What problem does this feature solve? Describe the use case or limitation you are hitting.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed solution
+      description: |
+        Describe the behavior you would like. Include example UI, CLI flags, or API shapes if helpful.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Alternatives considered
+      description: |
+        Any workarounds or alternative approaches you have tried or considered.
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: Security impact
+      description: |
+        If this feature touches authentication, command execution, or file access, note the trust model it assumes.
+    validations:
+      required: false

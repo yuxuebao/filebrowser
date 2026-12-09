@@ -89,6 +89,17 @@ To make a release, just run:
 task release
 ```
 
+## Repository bootstrap
+
+When setting up this fork in a new account, create the labels referenced by Dependabot and the issue forms. GitHub silently ignores labels that do not exist, so without this step dependency PRs and new issues lose their labels:
+
+```bash
+gh auth login                                  # needs the repo scope
+bash .github/scripts/bootstrap-labels.sh        # defaults to yuxuebao/filebrowser
+```
+
+The script is idempotent and skips labels that already exist. CODEOWNERS uses the `@yuxuebao/maintainers` team — verify that team exists and has write access in **Settings → Teams** if review assignments are not happening.
+
 ## Translations
 
 The Transifex integration stopped on 2026-09-01 and translations submitted there no longer reach this repository. Locale files live in [`frontend/src/i18n`](frontend/src/i18n) and can be edited directly.
