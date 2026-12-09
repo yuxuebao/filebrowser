@@ -13,6 +13,7 @@ File Browser provides a file managing interface within a specified directory and
 ## Contents
 
 - [Installation](installation.md)
+- [Upgrading](upgrading.md)
 - [Customization](customization.md)
 - [Authentication](authentication.md)
 - [Command Execution](command-execution.md)

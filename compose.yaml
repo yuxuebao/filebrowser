@@ -1,7 +1,8 @@
 services:
   filebrowser:
     container_name: filebrowser
-    image: yuxuebao/filebrowser:latest
+    # Pin to a released version; avoid a floating "latest" so you know what runs.
+    image: yuxuebao/filebrowser:v2.63.24
     networks:
       - filebrowser
     ports:
@@ -9,19 +10,24 @@ services:
     volumes:
       - filebrowser:/flux/vault
     environment:
-      - FB_REDIS_CACHE_URL=redis://default:filebrowser@redis:6379 # Use rediss:// for ssl
+      # Redis cache is optional. Provide FILEBROWSER_REDIS_PASSWORD in .env to
+      # enable it; use rediss:// when the cache endpoint speaks TLS.
+      - FB_REDIS_CACHE_URL=redis://default:${FILEBROWSER_REDIS_PASSWORD:?set FILEBROWSER_REDIS_PASSWORD in .env}@redis:6379
 
   redis:
     container_name: redis
-    image: redis:latest
+    # Pin a specific Redis major/minor instead of "latest".
+    image: redis:7.4-alpine
     networks:
       - filebrowser
+    environment:
+      - REDIS_PASSWORD=${FILEBROWSER_REDIS_PASSWORD:?set FILEBROWSER_REDIS_PASSWORD in .env}
     command:
       - sh
       - -c
       - |
         cat > /tmp/users.acl <<EOF
-        user default on >filebrowser ~* +@all
+        user default on >$${REDIS_PASSWORD} ~* +@all
         EOF
         redis-server --aclfile /tmp/users.acl
 

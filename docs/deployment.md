@@ -1,3 +1,91 @@
+## Docker Compose and the optional Redis cache
+
+The repository ships a [`compose.yaml`](../compose.yaml) example that includes an optional Redis cache for user sessions. It requires a password supplied from the environment — there is deliberately no default:
+
+```sh
+cp .env.example .env
+# edit .env and set FILEBROWSER_REDIS_PASSWORD to a long random value
+docker compose up -d
+```
+
+Never commit your `.env` (it holds the cache credential). Both the File Browser cache URL and the Redis ACL are derived from `FILEBROWSER_REDIS_PASSWORD`, so a copied example can never start with a known password. If you don't need the cache, you can drop the `redis` service and the `FB_REDIS_CACHE_URL` line entirely.
+
+## Reverse Proxy and TLS
+
+Do not expose File Browser directly to the public internet. Terminate TLS at a reverse proxy and let the app listen on loopback only:
+
+```sh
+filebrowser config set --address 127.0.0.1 --port 8080
+```
+
+Pass both HTTP and WebSocket traffic through the proxy. WebSocket upgrades are only needed for the interactive shell / command runner (disabled by default); forwarding them unconditionally is harmless.
+
+### nginx
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name files.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/files.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/files.example.com/privkey.pem;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Override, do not append: File Browser trusts the first public IP in
+        # X-Forwarded-For for rate-limit / fail2ban logging. Appending would let
+        # a client spoof its address via a crafted header.
+        proxy_set_header X-Forwarded-For   $remote_addr;
+        proxy_set_header X-Real-IP         $remote_addr;
+
+        proxy_set_header Upgrade    $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 3600s;
+    }
+}
+```
+
+### Caddy
+
+Caddy obtains and renews certificates automatically:
+
+```caddyfile
+files.example.com {
+    reverse_proxy 127.0.0.1:8080 {
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Real-IP {remote_host}
+    }
+}
+```
+
+When the site is reachable by IP as well as by name during certificate issuance, set a `default_sni` in the global block so clients that send no SNI still complete the TLS handshake:
+
+```caddyfile
+{
+    default_sni files.example.com
+}
+```
+
+### Sub-path deployment (`baseURL`)
+
+To serve the app under a sub-path instead of the domain root, set `baseURL` and proxy the raw prefix through:
+
+```sh
+filebrowser config set --baseURL /files
+```
+
+With nginx, use `proxy_pass http://127.0.0.1:8080;` **without** a trailing path — File Browser strips the configured prefix itself. Requests to `/files/...` then reach the app correctly.
+
+### Header trust boundary
+
+- **Proxy authentication** (`--auth.method=proxy`): File Browser blindly trusts the configured `--auth.header`. The proxy must strip any client-supplied copy of that header before setting its own, or an attacker can send it directly and gain the impersonated user's access. In nginx: `proxy_set_header X-My-Header "";` in a location that only your auth layer can repopulate.
+- **`X-Forwarded-For` / `X-Real-IP`**: only trust values written by your own proxy. Override them as shown above rather than forwarding client-provided values; these headers feed brute-force detection and access logs.
+- Keep the proxy on the same host or a trusted network so the loopback/upstream connection cannot be reached by other clients.
+
 ## Self-Registration (Signup)
 
 File Browser allows you to enable user self-registration (signup). This can be enabled via **Settings → Global Settings**, or with `filebrowser config set --signup`. Self-registered users inherit the configured **user defaults**, including the scope.

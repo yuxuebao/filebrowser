@@ -4,29 +4,37 @@ File Browser is a single binary and can be used as standalone executable. Howeve
 
 ## Binary
 
-The quickest and easiest way to install File Browser is to use a package manager, or our download script, which automatically fetches the latest version of File Browser for your platform. Alternatively, you can manually download the binary from the [releases page](https://github.com/yuxuebao/filebrowser/releases).
+The recommended way to install this fork is to download a prebuilt binary from its own [releases page](https://github.com/yuxuebao/filebrowser/releases). Each release ships archives named `OS-ARCH-filebrowser.tar.gz` (`.zip` on Windows) for multiple architectures.
 
-### Brew
+> [!NOTE]
+>
+> This fork does **not** publish a Homebrew tap, and the upstream `get.sh` / `get.ps1` installers fetch the archived upstream project — they will not install this fork. Always download from `github.com/yuxuebao/filebrowser/releases`. Pin a specific version (for example `v2.63.24`) rather than using a moving `latest` alias so you can verify what you run.
+
+Pick the asset matching your OS and architecture from the releases page, then unpack the `filebrowser` binary and put it on your `PATH`.
+
+### Unix (Linux / macOS)
 
 ```sh
-brew tap filebrowser/tap
-brew install filebrowser
+VERSION=v2.63.24
+OS=linux          # or darwin
+ARCH=amd64        # or arm64, armv7, ...
+curl -fsSLO "https://github.com/yuxuebao/filebrowser/releases/download/${VERSION}/${OS}-${ARCH}-filebrowser.tar.gz"
+tar -xzf "${OS}-${ARCH}-filebrowser.tar.gz" filebrowser
+sudo install -m 755 filebrowser /usr/local/bin/filebrowser
 filebrowser -r /path/to/your/files
 ```
 
-### Unix
+### Windows (PowerShell)
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/filebrowser/get/master/get.sh | bash
-filebrowser -r /path/to/your/files
+```powershell
+$version = "v2.63.24"
+$asset = "windows-amd64-filebrowser.zip" # or windows-arm64-filebrowser.zip
+Invoke-WebRequest "https://github.com/yuxuebao/filebrowser/releases/download/$version/$asset" -OutFile $asset
+Expand-Archive $asset -DestinationPath .
+.\filebrowser.exe -r C:\path\to\your\files
 ```
 
-### Windows
-
-```sh
-iwr -useb https://raw.githubusercontent.com/filebrowser/get/master/get.ps1 | iex
-filebrowser -r /path/to/your/files
-```
+Optionally verify the archive against the `checksums.txt` asset published alongside each release.
 
 File Browser is now up and running. Read the ["First Boot"](#first-boot) section for more information.
 
