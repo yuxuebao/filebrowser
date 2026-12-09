@@ -279,6 +279,8 @@
     "userCreated": "用户已创建！",
     "userDefaults": "用户默认设置",
     "userDeleted": "用户已删除！",
+    "revokeSessions": "撤销会话",
+    "sessionsRevoked": "已撤销所有会话！",
     "userManagement": "用户管理",
     "userUpdated": "用户信息已更新！",
     "username": "用户名",

@@ -1,45 +1,55 @@
-# Token revocation design notes
+# Token revocation
 
-## Problem
+## Status
 
-Sessions are self-contained JWTs signed with the server key (`settings.Key`). There is no server-side session record, so a token cannot be invalidated on logout, password change, or user deletion. A leaked token remains valid until its `exp` claim. The same refresh flow can be replayed while the token is still valid.
+Implemented on `develop` (first fork release: `v2.63.24`). Sessions are still
+self-contained JWTs, but each user now carries a server-managed `TokenEpoch`.
+Every issued token includes the epoch at signing time; authentication rejects a
+token whose epoch no longer matches the user record.
 
-The current partial mitigation in `http/auth.go` (`withUser`) compares `tk.IssuedAt` with `d.store.Users.LastUpdate(userID)` and asks the client to renew via the `X-Renew-Token` header when stale. This narrows the window after a password change but is not revocation: the old token still authenticates until expiry.
+This provides **all-sessions revocation for a user**, not per-token revocation.
+A leaked token stays valid until its epoch is bumped (password change, explicit
+revoke, or user deletion), so combining it with a short
+`--tokenExpirationTime` is still recommended.
 
-## Proposed design: per-user token epoch
+## What happens
 
-Add a `TokenEpoch` integer to the user record (`users.User`), persisted by the existing bolt store.
+1. **Issuance** — `printToken` puts `epoch: <user.TokenEpoch>` in the JWT claims.
+   Tokens signed before this feature have no epoch and are treated as epoch 0,
+   so existing users and tokens keep working across the upgrade.
+2. **Validation** — `withUser` loads the user on every authenticated request
+   (as before) and returns `401` when `tk.Epoch != user.TokenEpoch`. A token for
+   a deleted user is also rejected with `401` instead of `500`.
+3. **Automatic bumps** — changing a user's password (single field or full
+   update) increments `TokenEpoch`. Full updates from the settings UI preserve
+   the current epoch when the password is unchanged. Clients cannot set
+   `TokenEpoch` themselves; an update request naming that field is rejected.
+4. **Explicit revocation** — `POST /api/users/{id}/revoke` increments the
+   epoch. The caller must be the target user or an admin; under JSON auth the
+   request body must include `{"current_password": "..."}`. A successful
+   response is `200` and all previously issued tokens for that user immediately
+   stop working.
 
-1. **Token issuance** (`auth` token signing path): include the user's current epoch in the JWT claims:
+## What is still not covered
 
-   ```json
-   { "sub": "<userID>", "iat": ..., "exp": ..., "epoch": 7 }
-   ```
+- Individual token revocation (JTI deny-list) is not implemented; revoking is
+  per user and affects every device/session at once.
+- The refresh flow (`/api/renew`) re-signs the current user's epoch. A token
+  with a stale epoch is rejected before it can be renewed.
+- Proxy-auth sessions may still outlive the JWT expiration by design when a
+  non-default `LogoutPage` is configured; the proxy must continue to assert
+  the same identity. The epoch check still applies.
 
-2. **Validation** (`http/auth.go` `withUser`, after parsing claims):
+## Migration
 
-   ```go
-   u, err := d.store.Users.Get(d, tk.User.ID)
-   if err != nil || tk.Epoch != u.TokenEpoch {
-       return http.StatusUnauthorized, nil
-   }
-   ```
+No manual migration is required. Bolt decodes existing user records with
+`TokenEpoch = 0` and existing tokens remain valid until their `exp`. After a
+password change or a revoke call, older tokens stop working.
 
-3. **Bump on revocation events** — increment `TokenEpoch` whenever all existing tokens for a user must stop working:
-   - password change / reset (`users.Update` password path)
-   - user disable or deletion
-   - explicit "log out all sessions" action (new API endpoint)
+## Alternatives considered
 
-4. **Backward compatibility** — tokens without an `epoch` claim get epoch 0; existing users default to `TokenEpoch = 0`. Old tokens keep working until they expire, which is the same behavior as today and allows a rolling upgrade.
-
-5. **Refresh flow** — the renewal path must re-read the user epoch before issuing a new token; a token with a stale epoch is rejected rather than renewed.
-
-## Trade-offs
-
-- Requires a schema addition to the bolt user store and a migration step on startup.
-- One extra user-store read per authenticated request (the request already loads the user in `withUser`, so in practice this is free).
-- Does not invalidate tokens already leaked to a third party until the epoch bump happens; combine with a short `--token-expiration-time` to limit the exposure window.
-
-## Alternative considered
-
-A global `revokedTokens` set keyed by JTI would allow per-token revocation, but it grows without bound and needs TTL cleanup — disproportionate for a single-instance file server. The per-user epoch is simpler and covers the practical cases (password change, logout-all, user removal).
+A global `revokedTokens` set keyed by JTI would allow per-token revocation, but
+it grows without bound and needs TTL cleanup — disproportionate for a
+single-instance file server. The per-user epoch covers the practical cases
+(password change, logout-all, user removal) with one extra integer in the
+database and no extra store read on the hot path.

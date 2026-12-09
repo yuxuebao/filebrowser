@@ -40,7 +40,8 @@ type userInfo struct {
 }
 
 type authToken struct {
-	User userInfo `json:"user"`
+	User  userInfo `json:"user"`
+	Epoch uint64   `json:"epoch"`
 	jwt.RegisteredClaims
 }
 
@@ -134,8 +135,18 @@ func withUser(fn handleFunc) handleFunc {
 		}
 
 		d.user, err = d.store.Users.Get(d.server.Root, d.server.FollowExternalSymlinks, tk.User.ID)
+		if errors.Is(err, fberrors.ErrNotExist) {
+			return http.StatusUnauthorized, nil
+		}
 		if err != nil {
 			return http.StatusInternalServerError, err
+		}
+
+		// Tokens issued before epoch support carry epoch 0, which matches the
+		// default on existing users. A mismatch means the user changed their
+		// password or explicitly revoked all sessions.
+		if tk.Epoch != d.user.TokenEpoch {
+			return http.StatusUnauthorized, nil
 		}
 
 		canonicalizeRequestPath(r)
@@ -251,6 +262,7 @@ func renewHandler(tokenExpireTime time.Duration) handleFunc {
 
 func printToken(w http.ResponseWriter, _ *http.Request, d *data, user *users.User, tokenExpirationTime time.Duration) (int, error) {
 	claims := &authToken{
+		Epoch: user.TokenEpoch,
 		User: userInfo{
 			ID:                    user.ID,
 			Locale:                user.Locale,

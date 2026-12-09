@@ -279,6 +279,8 @@
     "userCreated": "User created!",
     "userDefaults": "User default settings",
     "userDeleted": "User deleted!",
+    "revokeSessions": "Revoke sessions",
+    "sessionsRevoked": "All sessions revoked!",
     "userManagement": "User Management",
     "userUpdated": "User updated!",
     "username": "Username",

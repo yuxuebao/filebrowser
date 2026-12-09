@@ -3,6 +3,7 @@ package fbhttp
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"sort"
@@ -125,6 +126,32 @@ var userDeleteHandler = withSelfOrAdmin(func(_ http.ResponseWriter, r *http.Requ
 
 	err := d.store.Users.Delete(d.raw.(uint))
 	if err != nil {
+		return errToStatus(err), err
+	}
+
+	return http.StatusOK, nil
+})
+
+// userRevokeHandler bumps the target user's token epoch, invalidating every
+// JWT issued before the bump. Admins may revoke any user; non-admins are
+// restricted to themselves by withSelfOrAdmin.
+var userRevokeHandler = withSelfOrAdmin(func(w http.ResponseWriter, r *http.Request, d *data) (int, error) {
+	var body struct {
+		CurrentPassword string `json:"current_password"`
+	}
+
+	if r.Body != nil {
+		r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodySize)
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+			return http.StatusBadRequest, err
+		}
+	}
+
+	if d.settings.AuthMethod == auth.MethodJSONAuth && !users.CheckPwd(body.CurrentPassword, d.user.Password) {
+		return http.StatusBadRequest, fberrors.ErrCurrentPasswordIncorrect
+	}
+
+	if err := d.store.Users.BumpTokenEpoch(d.raw.(uint)); err != nil {
 		return errToStatus(err), err
 	}
 

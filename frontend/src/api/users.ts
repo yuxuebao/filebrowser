@@ -53,3 +53,15 @@ export async function remove(
     }),
   });
 }
+
+export async function revoke(
+  id: number,
+  currentPassword: string | null = null
+) {
+  await fetchURL(`/api/users/${id}/revoke`, {
+    method: "POST",
+    body: JSON.stringify({
+      ...(currentPassword != null ? { current_password: currentPassword } : {}),
+    }),
+  });
+}

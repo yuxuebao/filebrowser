@@ -25,7 +25,7 @@ Releases are tagged `v2.63.x` and built via GoReleaser from the `master` branch.
 Two known issue classes were inherited from upstream and remain present in this fork. They are tracked here so users can make informed deployment decisions:
 
 - **Command execution, runner, and hooks.** The runner has a history of vulnerabilities across multiple published advisories and would need a full rewrite to be made safe. It is **disabled by default** (`--disable-exec=true`). If you re-enable it with `--disable-exec=false`, treat the ability to run commands as equivalent to shell access on the host. Upstream background: [#5199](https://github.com/filebrowser/filebrowser/issues/5199).
-- **Session and JWT handling.** Sessions are self-contained JWTs rather than server-side identifiers, so they cannot be revoked: logout, password changes, and renewal leave previously issued tokens valid until they expire, and the same refresh token can be redeemed repeatedly. Assume a leaked token is valid until expiry. Upstream background: [#5216](https://github.com/filebrowser/filebrowser/issues/5216).
+- **Session and JWT handling.** Sessions remain self-contained JWTs, but this fork adds a per-user token epoch: password changes and `POST /api/users/{id}/revoke` immediately invalidate all previously issued tokens for that user (see [token revocation](docs/token-revocation.md)). Per-token revocation is still unavailable, so a leaked token stays valid until the epoch is bumped or it expires; use a short `--tokenExpirationTime`. Upstream background: [#5216](https://github.com/filebrowser/filebrowser/issues/5216).
 
 **Deployment guidance:**
 

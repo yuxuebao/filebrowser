@@ -2,6 +2,7 @@ package users
 
 import (
 	"errors"
+	"strings"
 	"sync"
 	"time"
 
@@ -29,6 +30,7 @@ type Store interface {
 	SaveProvisioned(user *User, derivedScope bool) error
 	Delete(id interface{}) error
 	LastUpdate(id uint) int64
+	BumpTokenEpoch(id uint) error
 }
 
 // Storage is a users storage.
@@ -40,6 +42,10 @@ type Storage struct {
 	// provision serializes the scope-collision check and the save of newly
 	// provisioned users, which must not interleave. See SaveProvisioned.
 	provision sync.Mutex
+
+	// epochMux serializes epoch bumps so concurrent revocations cannot lose
+	// an increment by reading and writing the same stale value.
+	epochMux sync.Mutex
 }
 
 // NewStorage creates a users storage from a backend.
@@ -89,7 +95,37 @@ func (s *Storage) Gets(baseScope string, followExternalSymlinks bool) ([]*User, 
 
 // Update updates a user in the database.
 func (s *Storage) Update(user *User, fields ...string) error {
-	err := user.Clean("", false, fields...)
+	old, err := s.back.GetBy(user.ID)
+	if err != nil && !errors.Is(err, fberrors.ErrNotExist) {
+		return err
+	}
+
+	// TokenEpoch is server-managed: a client must never be able to set it to
+	// keep previously issued tokens alive.
+	for _, field := range fields {
+		if strings.EqualFold(field, "TokenEpoch") {
+			return fberrors.ErrInvalidDataType
+		}
+	}
+
+	if old != nil {
+		fullUpdate := len(fields) == 0
+		if fullUpdate {
+			// A full save from the UI may omit tokenEpoch; preserve it.
+			user.TokenEpoch = old.TokenEpoch
+		}
+
+		passwordChanged := user.Password != old.Password &&
+			(fullUpdate || hasField(fields, "Password"))
+		if passwordChanged {
+			user.TokenEpoch = old.TokenEpoch + 1
+			if !fullUpdate {
+				fields = append(fields, "TokenEpoch")
+			}
+		}
+	}
+
+	err = user.Clean("", false, fields...)
 	if err != nil {
 		return err
 	}
@@ -103,6 +139,29 @@ func (s *Storage) Update(user *User, fields ...string) error {
 	s.updated[user.ID] = time.Now().Unix()
 	s.mux.Unlock()
 	return nil
+}
+
+func hasField(fields []string, name string) bool {
+	for _, field := range fields {
+		if strings.EqualFold(field, name) {
+			return true
+		}
+	}
+	return false
+}
+
+// BumpTokenEpoch invalidates every JWT previously issued for the user. It is
+// used by explicit "log out all sessions" actions.
+func (s *Storage) BumpTokenEpoch(id uint) error {
+	s.epochMux.Lock()
+	defer s.epochMux.Unlock()
+
+	user, err := s.back.GetBy(id)
+	if err != nil {
+		return err
+	}
+	user.TokenEpoch++
+	return s.back.Update(user, "TokenEpoch")
 }
 
 // Save saves the user in a storage.

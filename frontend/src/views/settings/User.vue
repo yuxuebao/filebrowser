@@ -28,6 +28,16 @@
           >
             {{ $t("buttons.delete") }}
           </button>
+          <button
+            v-if="!isNew"
+            @click.prevent="revokePrompt"
+            type="button"
+            class="button button--flat button--grey"
+            :aria-label="$t('settings.revokeSessions')"
+            :title="$t('settings.revokeSessions')"
+          >
+            {{ $t("settings.revokeSessions") }}
+          </button>
           <router-link to="/settings/users">
             <button
               class="button button--flat button--grey"
@@ -136,6 +146,39 @@ const deletePrompt = () => {
       prompt: "deleteUser",
       confirm: () => deleteUser(""),
     });
+  }
+};
+
+const revokePrompt = () => {
+  if (isCurrentPasswordRequired.value) {
+    layoutStore.showHover({
+      prompt: "current-password",
+      confirm: (event: Event, currentPassword: string) => {
+        event.preventDefault();
+        layoutStore.closeHovers();
+        revokeSessions(currentPassword);
+      },
+    });
+  } else {
+    revokeSessions("");
+  }
+};
+
+const revokeSessions = async (currentPassword: string) => {
+  if (!user.value) return;
+
+  try {
+    await api.revoke(user.value.id, currentPassword);
+    $showSuccess(t("settings.sessionsRevoked"));
+    if (user.value.id === authStore.user?.id) {
+      logout();
+    }
+  } catch (err) {
+    if (err instanceof StatusError) {
+      err.status === 403 ? $showError(t("errors.forbidden")) : $showError(err);
+    } else if (err instanceof Error) {
+      $showError(err);
+    }
   }
 };
 

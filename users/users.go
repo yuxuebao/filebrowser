@@ -36,6 +36,11 @@ type User struct {
 	HideDotfiles          bool          `json:"hideDotfiles"`
 	DateFormat            bool          `json:"dateFormat"`
 	AceEditorTheme        string        `json:"aceEditorTheme"`
+	// TokenEpoch is incremented whenever all previously issued JWTs for this
+	// user must stop working. Tokens carry the epoch at issuance and are
+	// rejected when it no longer matches. The zero value keeps existing users
+	// and tokens valid across upgrades.
+	TokenEpoch uint64 `json:"tokenEpoch,omitempty"`
 }
 
 // GetRules implements rules.Provider.
