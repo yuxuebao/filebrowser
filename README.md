@@ -4,6 +4,8 @@
 
 # File Browser (maintenance fork)
 
+[![Continuous Integration](https://github.com/yuxuebao/filebrowser/actions/workflows/ci.yaml/badge.svg)](https://github.com/yuxuebao/filebrowser/actions/workflows/ci.yaml)
+
 This is a community-maintained fork of [File Browser](https://github.com/filebrowser/filebrowser), which was archived by its original maintainers on 2026-09-01. This fork continues development from the last upstream snapshot (`v2.63.23`, commit `e8a388f8`); version numbers continue from the `v2.63.x` series.
 
 File Browser provides a file managing interface within a specified directory and it can be used to upload, delete, preview and edit your files. It is a **create-your-own-cloud**-kind of software: install it on a server, point it at a path, and access your files through a web interface.
