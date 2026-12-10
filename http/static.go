@@ -16,12 +16,18 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/filebrowser/filebrowser/v2/auth"
 	"github.com/filebrowser/filebrowser/v2/settings"
 	"github.com/filebrowser/filebrowser/v2/storage"
 	"github.com/filebrowser/filebrowser/v2/version"
+)
+
+var (
+	scriptTagPattern = regexp.MustCompile(`(?i)<script(\s[^>]*)?>`)
+	styleTagPattern  = regexp.MustCompile(`(?i)<style(\s[^>]*)?>`)
 )
 
 // newCSRPNonce returns a base64-encoded 128-bit nonce for per-request CSP.
@@ -35,15 +41,33 @@ func newCSRPNonce() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(buf), nil
 }
 
-// injectCSRPNonce adds the nonce to the inline bootstrap <script> and loading
-// <style> tags. Vite strips unknown attributes from inline tags during build,
-// so this is applied to the rendered HTML instead of the source template.
-// External <script src=...> tags are left alone (covered by script-src 'self').
+// injectCSRPNonce adds the nonce to every inline <script> and <style> tag.
+// Vite emits extra inline module scripts at build time (modern-browser
+// detection plus the legacy loader). If CSP blocks those because they lack a
+// nonce, the browser never sets window.__vite_is_modern_browser and the main
+// bundle silently fails to evaluate, leaving a blank page. External tags are
+// left alone: they are already covered by script-src 'self'. Tags that already
+// carry a nonce are skipped so the function stays idempotent.
 func injectCSRPNonce(html, nonce string) string {
 	nonceAttr := ` nonce="` + nonce + `"`
-	html = strings.Replace(html, "<script>", "<script"+nonceAttr+">", 1)
-	html = strings.Replace(html, "<style>", "<style"+nonceAttr+">", 1)
+	html = scriptTagPattern.ReplaceAllStringFunc(html, func(tag string) string {
+		return inlineTagWithNonce(tag, "<script", nonceAttr)
+	})
+	html = styleTagPattern.ReplaceAllStringFunc(html, func(tag string) string {
+		return inlineTagWithNonce(tag, "<style", nonceAttr)
+	})
 	return html
+}
+
+// inlineTagWithNonce inserts the nonce into a tag unless it already has one.
+// Every script tag gets it, including external ones: under a nonce-based
+// script-src some engines refuse to evaluate a crossorigin module script that
+// carries no nonce, which silently breaks the bundle.
+func inlineTagWithNonce(tag, name, nonceAttr string) string {
+	if strings.Contains(strings.ToLower(tag), " nonce=") {
+		return tag
+	}
+	return name + nonceAttr + tag[len(name):]
 }
 
 func handleWithStaticData(w http.ResponseWriter, _ *http.Request, d *data, fSys fs.FS, file, contentType string) (int, error) {
@@ -53,11 +77,14 @@ func handleWithStaticData(w http.ResponseWriter, _ *http.Request, d *data, fSys 
 	if err != nil {
 		return http.StatusInternalServerError, err
 	}
-	// Override the router-wide baseline CSP with a nonce-based policy so the
-	// inline bootstrap script and loading style are allowed without the
-	// blanket 'unsafe-inline' scope.
+	// Override the router-wide baseline CSP with a nonce-based policy so every
+	// inline bootstrap/detection script and the loading style are allowed
+	// without the blanket 'unsafe-inline' scope. img/font/manifest sources cover
+	// blob previews, data: fonts in bundled CSS and the generated web manifest.
 	w.Header().Set("Content-Security-Policy", fmt.Sprintf(
-		"default-src 'self'; script-src 'self' 'nonce-%s'; style-src 'self' 'nonce-%s' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+		"default-src 'self'; script-src 'self' 'nonce-%s'; style-src 'self' 'nonce-%s' 'unsafe-inline'; "+
+			"img-src 'self' data: blob:; font-src 'self' data:; manifest-src 'self' blob:; "+
+			"object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
 		nonce, nonce,
 	))
 

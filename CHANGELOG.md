@@ -22,6 +22,7 @@ Work on `develop` since `v2.63.24`. This section will become the next `v2.63.x` 
 - Fixed stale share links left behind when several links expired together.
 - Fixed a stale-share regression when deleting a directory with a trailing slash (GHSA-pp88-jhwj-5qh5).
 - Preserved `tokenEpoch` on full user updates and rejected client attempts to set it.
+- Fixed the blank page in production builds: the per-request CSP nonce is now applied to **every** `<script>`/`<style>` tag. Previously only the first tag got it, so under `script-src 'self' 'nonce-…'` the Vite-emitted detection script and the `crossorigin` module bundle were blocked and the SPA never mounted.
 
 ### Refactoring / Maintenance
 
