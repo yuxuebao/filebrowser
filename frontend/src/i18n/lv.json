@@ -280,7 +280,12 @@
     "userUpdated": "Lietotājs atjaunināts!",
     "username": "Lietotājvārds",
     "users": "Lietotāji",
-    "currentPassword": "Your Current Password"
+    "currentPassword": "Your Current Password",
+    "revokeSessions": "Revoke sessions",
+    "sessionsRevoked": "All sessions revoked!",
+    "sunsetTitle": "File Browser (maintenance fork)",
+    "sunsetBody": "This project is a community-maintained fork of the archived upstream File Browser. Security and bug fixes are accepted for the 2.63.x line. Keep the command runner disabled and do not expose this instance directly to the internet without authentication in front of it.",
+    "sunsetLink": "Read the fork's security policy and hardening guidance"
   },
   "sidebar": {
     "diskUsed": "{used} of {total} used",

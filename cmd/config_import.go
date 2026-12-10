@@ -3,6 +3,7 @@ package cmd
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 
 	"github.com/spf13/cobra"
@@ -43,7 +44,10 @@ The path must be for a json or yaml file.`,
 			}
 			key = settings.Key
 		} else {
-			key = generateKey()
+			key, err = generateKey()
+			if err != nil {
+				return fmt.Errorf("generate key: %w", err)
+			}
 		}
 
 		file := settingsFile{}

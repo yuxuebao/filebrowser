@@ -283,7 +283,9 @@
     "userUpdated": "Korisnik ažuriran!",
     "username": "Korisničko ime",
     "users": "Korisnici",
-    "currentPassword": "Vaša trenutna lozinka"
+    "currentPassword": "Vaša trenutna lozinka",
+    "revokeSessions": "Revoke sessions",
+    "sessionsRevoked": "All sessions revoked!"
   },
   "sidebar": {
     "diskUsed": "{used} of {total} used",

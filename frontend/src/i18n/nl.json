@@ -283,7 +283,9 @@
     "userUpdated": "Gebruiker bijgewerkt!",
     "username": "Gebruikersnaam",
     "users": "Gebruikers",
-    "currentPassword": "Uw huidige wachtwoord"
+    "currentPassword": "Uw huidige wachtwoord",
+    "revokeSessions": "Revoke sessions",
+    "sessionsRevoked": "All sessions revoked!"
   },
   "sidebar": {
     "diskUsed": "{used} van {total} gebruikt",

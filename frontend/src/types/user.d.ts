@@ -37,17 +37,13 @@ interface IUserForm {
 
 interface Permissions {
   admin: boolean;
-  copy: boolean;
   create: boolean;
   delete: boolean;
   download: boolean;
   execute: boolean;
   modify: boolean;
-  move: boolean;
   rename: boolean;
   share: boolean;
-  shell: boolean;
-  upload: boolean;
 }
 
 interface Sorting {

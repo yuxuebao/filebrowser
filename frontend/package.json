@@ -14,7 +14,9 @@
     "lint": "eslint src/",
     "lint:fix": "eslint --fix src/",
     "format": "prettier --write .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "check:i18n": "node scripts/check-i18n-keys.mjs"
   },
   "dependencies": {
     "@chenfengyuan/vue-number-input": "^2.0.1",
@@ -50,6 +52,7 @@
   },
   "devDependencies": {
     "@intlify/unplugin-vue-i18n": "^11.0.1",
+    "@vitest/coverage-v8": "4.1.6",
     "@tsconfig/node24": "^24.0.2",
     "@types/lodash-es": "^4.17.12",
     "@types/node": "^24.10.1",

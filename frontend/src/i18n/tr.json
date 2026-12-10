@@ -52,7 +52,9 @@
     "overrideAll": "Replace all files in destination folder",
     "skipAll": "Skip all conflicting files",
     "renameAll": "Rename all files (create a copy)",
-    "singleDecision": "Decide for each conflicting file"
+    "singleDecision": "Decide for each conflicting file",
+    "resumeTransfer": "Resume previous transfer",
+    "resumeTransferTooltip": "Skip all conflicting files, except the ones that are smaller on the server as we suppose that their transfert has been interrupted."
   },
   "download": {
     "downloadFile": "Dosyayı indir",
@@ -278,7 +280,12 @@
     "userUpdated": "Kullanıcı güncellendi!",
     "username": "Kullanıcı adı",
     "users": "Kullanıcılar",
-    "currentPassword": "Your Current Password"
+    "currentPassword": "Your Current Password",
+    "revokeSessions": "Revoke sessions",
+    "sessionsRevoked": "All sessions revoked!",
+    "sunsetTitle": "File Browser (maintenance fork)",
+    "sunsetBody": "This project is a community-maintained fork of the archived upstream File Browser. Security and bug fixes are accepted for the 2.63.x line. Keep the command runner disabled and do not expose this instance directly to the internet without authentication in front of it.",
+    "sunsetLink": "Read the fork's security policy and hardening guidance"
   },
   "sidebar": {
     "help": "Yardım",
@@ -291,7 +298,8 @@
     "preview": "Önizleme",
     "settings": "Ayarlar",
     "signup": "Kayıt",
-    "siteSettings": "Site ayarları!"
+    "siteSettings": "Site ayarları!",
+    "diskUsed": "{used} of {total} used"
   },
   "success": {
     "linkCopied": "Link kopyalandı!"

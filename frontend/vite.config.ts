@@ -30,8 +30,10 @@ const test = {
   clearMocks: true,
   coverage: {
     provider: "v8" as const,
-    reporter: ["text", "lcov"],
+    reporter: ["text", "lcov", "json-summary"],
     include: ["src/**/*.ts", "src/**/*.vue"],
+    // Baseline floor: raise these as more modules gain tests.
+    thresholds: { lines: 9, functions: 7, branches: 5, statements: 9 },
   },
 };
 

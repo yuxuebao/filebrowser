@@ -283,7 +283,9 @@
     "userUpdated": "Utilisateur'ice mis à jour !",
     "username": "Nom d'utilisateur'ice",
     "users": "Utilisateur'ices",
-    "currentPassword": "Mot de Passe Actuel"
+    "currentPassword": "Mot de Passe Actuel",
+    "revokeSessions": "Revoke sessions",
+    "sessionsRevoked": "All sessions revoked!"
   },
   "sidebar": {
     "diskUsed": "{used} sur {total} utilisés",

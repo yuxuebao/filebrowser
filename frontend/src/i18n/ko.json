@@ -283,7 +283,9 @@
     "userUpdated": "사용자 수정됨!",
     "username": "사용자 이름",
     "users": "사용자",
-    "currentPassword": "현재 비밀번호"
+    "currentPassword": "현재 비밀번호",
+    "revokeSessions": "Revoke sessions",
+    "sessionsRevoked": "All sessions revoked!"
   },
   "sidebar": {
     "diskUsed": "{total} 중 {used} 사용",

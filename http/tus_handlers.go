@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -287,7 +288,11 @@ func tusPatchUpload(w http.ResponseWriter, r *http.Request, d *data, cache Uploa
 
 	if newOffset >= uploadLength {
 		cache.Complete(file.RealPath())
-		_ = d.RunHook(func() error { return nil }, "upload", r.URL.Path, "", d.user)
+		if hookErr := d.RunHook(func() error { return nil }, "upload", r.URL.Path, "", d.user); hookErr != nil {
+			// The upload already committed; fail the hook loudly in logs rather
+			// than turning a successful upload into a client-visible error.
+			log.Printf("upload hook failed for %s: %v", file.RealPath(), hookErr)
+		}
 	}
 
 	return http.StatusNoContent, nil

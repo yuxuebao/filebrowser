@@ -26,7 +26,11 @@ override the options.`,
 		flags := cmd.Flags()
 
 		// Initialize config
-		s := &settings.Settings{Key: generateKey()}
+		key, err := generateKey()
+		if err != nil {
+			return fmt.Errorf("generate key: %w", err)
+		}
+		s := &settings.Settings{Key: key}
 		ser := &settings.Server{}
 
 		// Fill config with options

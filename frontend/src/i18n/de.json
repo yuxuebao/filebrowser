@@ -283,7 +283,9 @@
     "userUpdated": "Benutzer aktualisiert!",
     "username": "Benutzername",
     "users": "Benutzer",
-    "currentPassword": "Dein aktuelles Passwort"
+    "currentPassword": "Dein aktuelles Passwort",
+    "revokeSessions": "Revoke sessions",
+    "sessionsRevoked": "All sessions revoked!"
   },
   "sidebar": {
     "diskUsed": "{used} von {total} belegt",

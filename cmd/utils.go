@@ -38,12 +38,8 @@ func getAndParseFileMode(flags *pflag.FlagSet, name string) (fs.FileMode, error)
 	return fs.FileMode(b), nil
 }
 
-func generateKey() []byte {
-	k, err := settings.GenerateKey()
-	if err != nil {
-		panic(err)
-	}
-	return k
+func generateKey() ([]byte, error) {
+	return settings.GenerateKey()
 }
 
 func dbExists(path string) (bool, error) {

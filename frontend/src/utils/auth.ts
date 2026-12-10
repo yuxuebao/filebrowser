@@ -2,8 +2,8 @@ import { useAuthStore } from "@/stores/auth";
 import router from "@/router";
 import type { JwtPayload } from "jwt-decode";
 import { jwtDecode } from "jwt-decode";
-import { authMethod, baseURL, noAuth, logoutPage } from "./constants";
-import { StatusError } from "@/api/utils";
+import { authMethod, noAuth, logoutPage } from "./constants";
+import { fetchURL } from "@/api/utils";
 import { setSafeTimeout } from "@/api/utils";
 
 export function parseToken(token: string) {
@@ -55,64 +55,48 @@ export async function login(
 ) {
   const data = { username, password, recaptcha };
 
-  const res = await fetch(`${baseURL}/api/login`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
+  // Auth endpoints must not attach a stale X-Auth or trigger token renewal;
+  // fetchURL(..., auth=false) still gives uniform error/cancel handling.
+  const res = await fetchURL(
+    "/api/login",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
     },
-    body: JSON.stringify(data),
-  });
+    false
+  );
 
-  const body = await res.text();
-
-  if (res.status === 200) {
-    parseToken(body);
-  } else {
-    throw new StatusError(
-      body || `${res.status} ${res.statusText}`,
-      res.status
-    );
-  }
+  parseToken(await res.text());
 }
 
 export async function renew(jwt: string) {
-  const res = await fetch(`${baseURL}/api/renew`, {
-    method: "POST",
-    headers: {
-      "X-Auth": jwt,
+  const res = await fetchURL(
+    "/api/renew",
+    {
+      method: "POST",
+      // Explicitly send the supplied token: validateLogin may renew a token
+      // from storage before the auth store has been populated.
+      headers: { "X-Auth": jwt },
     },
-  });
+    false
+  );
 
-  const body = await res.text();
-
-  if (res.status === 200) {
-    parseToken(body);
-  } else {
-    throw new StatusError(
-      body || `${res.status} ${res.statusText}`,
-      res.status
-    );
-  }
+  parseToken(await res.text());
 }
 
 export async function signup(username: string, password: string) {
   const data = { username, password };
 
-  const res = await fetch(`${baseURL}/api/signup`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
+  await fetchURL(
+    "/api/signup",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
     },
-    body: JSON.stringify(data),
-  });
-
-  if (res.status !== 200) {
-    const body = await res.text();
-    throw new StatusError(
-      body || `${res.status} ${res.statusText}`,
-      res.status
-    );
-  }
+    false
+  );
 }
 
 export function logout(reason?: string) {

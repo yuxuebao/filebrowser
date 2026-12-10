@@ -236,7 +236,7 @@ user created with the credentials from options "username" and "password".`,
 
 		assetsFs, err := fs.Sub(frontend.Assets(), "dist")
 		if err != nil {
-			panic(err)
+			return err
 		}
 
 		handler, err := fbhttp.NewHandler(imageService, fileCache, uploadCache, st.Storage, server, assetsFs)
@@ -428,8 +428,13 @@ func setupLog(logMethod string) {
 func quickSetup(v *viper.Viper, s *storage.Storage) error {
 	log.Println("Performing quick setup")
 
+	key, err := generateKey()
+	if err != nil {
+		return fmt.Errorf("generate key: %w", err)
+	}
+
 	set := &settings.Settings{
-		Key:                   generateKey(),
+		Key:                   key,
 		Signup:                false,
 		HideLoginButton:       true,
 		CreateUserDir:         false,
@@ -463,7 +468,6 @@ func quickSetup(v *viper.Viper, s *storage.Storage) error {
 		Rules:    nil,
 	}
 
-	var err error
 	if v.GetBool("noauth") {
 		set.AuthMethod = auth.MethodNoAuth
 		err = s.Auth.Save(&auth.NoAuth{})
@@ -512,7 +516,14 @@ func quickSetup(v *viper.Viper, s *storage.Storage) error {
 			return err
 		}
 
-		log.Printf("User '%s' initialized with randomly generated password: %s\n", username, pwd)
+		// Never print the generated password: logs are often shipped to a
+		// central collector or left on disk. Persist it in a 0600 file next to
+		// the database and only report the path.
+		passwordFile := filepath.Join(filepath.Dir(v.GetString("database")), "initial-password.txt")
+		if err := os.WriteFile(passwordFile, []byte(pwd+"\n"), 0600); err != nil {
+			return fmt.Errorf("write initial password file: %w", err)
+		}
+		log.Printf("User '%s' initialized with a randomly generated password saved to %s (mode 0600); remove the file after first login\n", username, passwordFile)
 		password, err = users.ValidateAndHashPwd(pwd, set.MinimumPasswordLength)
 		if err != nil {
 			return err

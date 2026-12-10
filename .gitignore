@@ -10,6 +10,7 @@ rice-box.go
 
 .DS_Store
 node_modules
+coverage/
 
 # local env files (keep .env.example tracked)
 .env
