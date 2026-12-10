@@ -84,6 +84,12 @@ go build
 go run .
 ```
 
+> **Build order matters.** `frontend/assets.go` embeds `frontend/dist/*` into the
+> binary. If `dist/` is empty or missing, `go build` still succeeds but every
+> non-API route returns `404` because `public/index.html` was never embedded.
+> Always run `pnpm run build` in `frontend/` first (or use `task build`, which
+> does both steps), including in any custom CI/deploy pipeline.
+
 ### Tests and checks
 
 Run the same checks as CI before opening a pull request:
