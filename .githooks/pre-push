@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Push 前自动检查：本次将要推送的代码变更是否伴随相关文档更新。
+# 非严格模式：只提示不阻断；需要强校验时用 --strict（见 scripts/check-doc-sync.py）。
+set -uo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+script="$repo_root/scripts/check-doc-sync.py"
+
+if [ ! -f "$script" ]; then
+  echo "[doc-sync] 跳过：未找到 $script" >&2
+  exit 0
+fi
+
+python3 "$script" --strict
+status=$?
+
+if [ "$status" -ne 0 ]; then
+  echo '[doc-sync] 检测到文档缺口。请按上面清单更新相关文档，或用 git push --no-verify 显式跳过。' >&2
+fi
+
+# 非严格：提示但不阻断推送。改成 `exit $status` 可让钩子强制阻断。
+exit 0

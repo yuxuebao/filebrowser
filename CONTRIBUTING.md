@@ -102,6 +102,18 @@ pnpm run test:coverage
 
 The frontend build (`pnpm run build`) chains typecheck, lint, tests and the Vite build. When editing locale files, keep all supported languages in sync — CI fails on missing or extra i18n keys.
 
+### Documentation sync (required before push)
+
+Code changes must ship with their documentation. Before pushing, run the doc-sync check and resolve every reported gap:
+
+```bash
+python3 scripts/check-doc-sync.py --strict
+```
+
+It maps changed code paths to the docs that describe their user-visible behavior and reports any doc that should have changed but didn't, plus known drift patterns (deprecated flags, stale storage references). Generated docs such as `docs/cli/` are reported as a hint only — refresh them with `task docs:cli:generate` when a CLI interface actually changes.
+
+A `pre-push` hook under `.githooks/` (enabled via `git config core.hooksPath .githooks`) runs the check automatically and prints a warning; it does not block the push. When you add a new code module, extend `DOC_MAP` in `scripts/check-doc-sync.py` with the docs that module affects.
+
 ## Documentation
 
 Documentation lives in [`docs`](docs) as plain Markdown and is no longer built into a site. The command line reference in [`docs/cli`](docs/cli) is generated from the commands themselves:
