@@ -32,7 +32,9 @@ func NewHandler(
 	r := mux.NewRouter()
 	r.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Security-Policy", `default-src 'self'; style-src 'unsafe-inline';`)
+			// Baseline for API/asset responses (no inline content). The index
+			// handler overrides this with a per-request nonce policy.
+			w.Header().Set("Content-Security-Policy", `default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`)
 			next.ServeHTTP(w, r)
 		})
 	})

@@ -1,7 +1,10 @@
 package fbhttp
 
 import (
+	"bytes"
 	"compress/gzip"
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,8 +24,42 @@ import (
 	"github.com/filebrowser/filebrowser/v2/version"
 )
 
+// newCSRPNonce returns a base64-encoded 128-bit nonce for per-request CSP.
+// A fresh nonce on every index render means injected script/style cannot be
+// replayed from a cached page.
+func newCSRPNonce() (string, error) {
+	buf := make([]byte, 16)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(buf), nil
+}
+
+// injectCSRPNonce adds the nonce to the inline bootstrap <script> and loading
+// <style> tags. Vite strips unknown attributes from inline tags during build,
+// so this is applied to the rendered HTML instead of the source template.
+// External <script src=...> tags are left alone (covered by script-src 'self').
+func injectCSRPNonce(html, nonce string) string {
+	nonceAttr := ` nonce="` + nonce + `"`
+	html = strings.Replace(html, "<script>", "<script"+nonceAttr+">", 1)
+	html = strings.Replace(html, "<style>", "<style"+nonceAttr+">", 1)
+	return html
+}
+
 func handleWithStaticData(w http.ResponseWriter, _ *http.Request, d *data, fSys fs.FS, file, contentType string) (int, error) {
 	w.Header().Set("Content-Type", contentType)
+
+	nonce, err := newCSRPNonce()
+	if err != nil {
+		return http.StatusInternalServerError, err
+	}
+	// Override the router-wide baseline CSP with a nonce-based policy so the
+	// inline bootstrap script and loading style are allowed without the
+	// blanket 'unsafe-inline' scope.
+	w.Header().Set("Content-Security-Policy", fmt.Sprintf(
+		"default-src 'self'; script-src 'self' 'nonce-%s'; style-src 'self' 'nonce-%s' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+		nonce, nonce,
+	))
 
 	auther, err := d.store.Auth.Get(d.settings.AuthMethod)
 	if err != nil {
@@ -95,8 +132,18 @@ func handleWithStaticData(w http.ResponseWriter, _ *http.Request, d *data, fSys 
 		return http.StatusInternalServerError, err
 	}
 	index := template.Must(template.New("index").Delims("[{[", "]}]").Parse(string(fileContents)))
-	err = index.Execute(w, data)
-	if err != nil {
+	var rendered bytes.Buffer
+	if err := index.Execute(&rendered, data); err != nil {
+		return http.StatusInternalServerError, err
+	}
+
+	// Vite strips unknown attributes from inline tags during build, so add the
+	// nonce to the inline bootstrap <script> and loading <style> after template
+	// rendering. Only bare <script>/<style> tags (the inlined ones) get it;
+	// external <script src=...> tags stay covered by script-src 'self'.
+	html := injectCSRPNonce(rendered.String(), nonce)
+
+	if _, err := io.WriteString(w, html); err != nil {
 		return http.StatusInternalServerError, err
 	}
 
