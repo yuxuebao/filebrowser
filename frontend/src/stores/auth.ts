@@ -25,12 +25,12 @@ export const useAuthStore = defineStore("auth", {
         return;
       }
 
-      setLocale(user.locale || detectLocale());
+      void setLocale(user.locale || detectLocale());
       this.user = user;
     },
     updateUser(user: Partial<IUser>) {
       if (user.locale) {
-        setLocale(user.locale);
+        void setLocale(user.locale);
       }
 
       this.user = { ...this.user, ...cloneDeep(user) } as IUser;

@@ -34,9 +34,36 @@ import("dayjs/locale/vi");
 import("dayjs/locale/zh-cn");
 import("dayjs/locale/zh-tw");
 
-// All i18n resources specified in the plugin `include` option can be loaded
-// at once using the import syntax
-import messages from "@intlify/unplugin-vue-i18n/messages";
+// All i18n resources are loaded on demand instead of being bundled up front:
+// only the active locale and the English fallback are ever needed at runtime,
+// and shipping all 33 translations cost ~850kB in the first-load bundle.
+const localeModules = import.meta.glob("./*.json", {
+  import: "default",
+}) as Record<string, () => Promise<Record<string, unknown>>>;
+
+const FALLBACK_LOCALE = "en";
+
+// detectLocale() and the language picker do not always match a shipped file
+// (Swedish is only shipped as sv-se), so map those onto what actually exists.
+const localeAliases: Record<string, string> = { sv: "sv-se" };
+
+// dayjs names its locale files differently from the app's language tags.
+const dayjsLocaleAliases: Record<string, string> = {
+  no: "nb", // Norwegian Bokmål is the shipped dayjs locale
+  "sv-se": "sv",
+};
+
+function localeResource(locale: string): string {
+  const canonical = localeAliases[locale] ?? locale;
+  if (localeModules[`./${canonical}.json`]) {
+    return canonical;
+  }
+  const base = canonical.split("-")[0];
+  if (localeModules[`./${base}.json`]) {
+    return base;
+  }
+  return FALLBACK_LOCALE;
+}
 
 export function detectLocale() {
   // locale is an RFC 5646 language tag
@@ -152,24 +179,65 @@ export const rtlLanguages = ["he", "ar"];
 
 export const i18n = createI18n({
   locale: detectLocale(),
-  fallbackLocale: "en",
-  messages,
-  // expose i18n.global for outside components
-  legacy: true,
+  fallbackLocale: FALLBACK_LOCALE,
+  messages: {},
+  // Composition API mode (the v11 default). legacy: true made
+  // i18n.global.locale a plain string, so assigning `.value` threw a TypeError
+  // and the app never mounted; it also mixed two different locale types between
+  // i18n.global and useI18n(). Nothing in the codebase uses legacy-only APIs.
+  legacy: false,
 });
 
+// The legacy/composition types of i18n.global differ, so narrow the two members
+// used here to what both shapes actually expose.
+const globalI18n = i18n.global as unknown as {
+  availableLocales: string[];
+  setLocaleMessage(locale: string, message: Record<string, unknown>): void;
+  locale: { value: string };
+};
+
+// loadLocaleMessages fetches the messages for locale — plus the English
+// fallback, so partial translations resolve — and registers them with vue-i18n.
+// It returns the resource code that will actually be used, which may differ
+// from locale (see localeAliases).
+export async function loadLocaleMessages(locale: string): Promise<string> {
+  const resource = localeResource(locale);
+  const wanted =
+    resource === FALLBACK_LOCALE
+      ? [FALLBACK_LOCALE]
+      : [FALLBACK_LOCALE, resource];
+
+  await Promise.all(
+    wanted.map(async (code) => {
+      if (globalI18n.availableLocales.includes(code)) {
+        return;
+      }
+      const load = localeModules[`./${code}.json`];
+      if (!load) {
+        return;
+      }
+      try {
+        globalI18n.setLocaleMessage(code, await load());
+      } catch (err) {
+        // A missing chunk must never take the app down: stay on the fallback.
+        console.error(`failed to load i18n messages for ${code}`, err);
+      }
+    })
+  );
+
+  return resource;
+}
+
 export const isRtl = (locale?: string) => {
-  // see below
-  // @ts-expect-error incorrect type when legacy
   return rtlLanguages.includes(locale || i18n.global.locale.value);
 };
 
-export function setLocale(locale: string) {
-  dayjs.locale(locale);
+export async function setLocale(locale: string) {
+  const resource = await loadLocaleMessages(locale);
+  dayjs.locale(dayjsLocaleAliases[resource] ?? resource);
   // according to doc u only need .value if legacy: false but they lied
   // https://vue-i18n.intlify.dev/guide/essentials/scope.html#local-scope-1
-  // @ts-expect-error incorrect type when legacy
-  i18n.global.locale.value = locale;
+  globalI18n.locale.value = resource;
 }
 
 export function setHtmlLocale(locale: string) {

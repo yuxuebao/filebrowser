@@ -34,6 +34,32 @@ func drainRequestBody(r *http.Request) {
 	_, _ = io.Copy(io.Discard, io.LimitReader(r.Body, maxPatchDrainBytes))
 }
 
+// removeStagedUpload deletes the partial file left by an upload that was
+// abandoned, going through the uploading user's scoped filesystem so eviction
+// cannot follow a symlink out of scope.
+//
+// Files that already hold every declared byte are kept. An upload can be
+// completed by another replica, which drops the shared cache entry, and this
+// process would then see its own shadow entry expire with nothing left to
+// explain why; comparing the staged size with the declared length separates
+// that case from a genuinely abandoned upload, so a finished file is never
+// removed. A file that is already gone counts as done.
+func removeStagedUpload(fs afero.Fs, path string, uploadLength int64) error {
+	info, err := fs.Stat(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+
+	if info.Size() >= uploadLength {
+		return nil
+	}
+
+	return fs.Remove(path)
+}
+
 // keepUploadActive periodically touches the cache entry to prevent eviction during transfer
 func keepUploadActive(cache UploadCache, filePath string) func() {
 	stop := make(chan bool)
@@ -129,11 +155,9 @@ func tusPostHandler(cache UploadCache) handleFunc {
 		}
 
 		// Enables the user to utilize the PATCH endpoint for uploading file data.
-		// The removal callback deletes an abandoned upload through the user's
-		// scoped filesystem, so eviction cannot follow a symlink out of scope.
 		uploadPath := r.URL.Path
 		cache.Register(file.RealPath(), uploadLength, func() error {
-			return d.user.Fs.Remove(uploadPath)
+			return removeStagedUpload(d.user.Fs, uploadPath, uploadLength)
 		})
 
 		basePath := "/" + strings.Trim(strings.TrimSpace(d.server.BaseURL), "/")

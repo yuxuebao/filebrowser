@@ -219,21 +219,34 @@ func getStaticHandlers(store *storage.Storage, server *settings.Server, assetsFs
 			}
 		}
 
-		if !strings.HasSuffix(r.URL.Path, ".js") {
+		// Pre-compressed sidecars exist for scripts and stylesheets (see the
+		// compression() plugin in vite.config.ts). http.FileServer never picks a
+		// .gz up on its own, so anything else is served as it is.
+		ext := path.Ext(r.URL.Path)
+		if ext != ".js" && ext != ".css" {
 			http.FileServer(http.FS(assetsFs)).ServeHTTP(w, r)
 			return 0, nil
 		}
 
+		contentType := "application/javascript; charset=utf-8"
+		if ext == ".css" {
+			contentType = "text/css; charset=utf-8"
+		}
+
 		f, err := assetsFs.Open(r.URL.Path + ".gz")
 		if err != nil {
-			return http.StatusNotFound, err
+			// Not every bundle gets a gzip sidecar: the build skips files below
+			// its compression threshold. Serving the plain file keeps such
+			// chunks reachable instead of turning them into a 404 at runtime.
+			http.FileServer(http.FS(assetsFs)).ServeHTTP(w, r)
+			return 0, nil
 		}
 		defer f.Close()
 
 		acceptEncoding := r.Header.Get("Accept-Encoding")
 		if strings.Contains(acceptEncoding, "gzip") {
 			w.Header().Set("Content-Encoding", "gzip")
-			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+			w.Header().Set("Content-Type", contentType)
 
 			if _, err := io.Copy(w, f); err != nil {
 				return http.StatusInternalServerError, err
@@ -245,7 +258,7 @@ func getStaticHandlers(store *storage.Storage, server *settings.Server, assetsFs
 			}
 			defer gzReader.Close()
 
-			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+			w.Header().Set("Content-Type", contentType)
 
 			if _, err := io.Copy(w, gzReader); err != nil {
 				return http.StatusInternalServerError, err

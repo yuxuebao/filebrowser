@@ -9,7 +9,10 @@ const plugins = [
   VueI18nPlugin({
     include: [path.resolve(__dirname, "./src/i18n/**/*.json")],
   }),
-  compression({ include: /\.js$/, deleteOriginalAssets: false }),
+  // Both bundles get a gzip sidecar. http/static.go serves `<path>.gz` for .js
+  // and FileServer picks up the sidecar for the rest, so skipping css here just
+  // shipped ~66kB of uncompressed stylesheet on every first load.
+  compression({ include: /\.(js|css)$/, deleteOriginalAssets: false }),
 ];
 
 const resolve = {
@@ -67,11 +70,17 @@ export default defineConfig(({ command }) => {
               // this avoids having small files for each locale
               if (id.includes("dayjs/")) {
                 return "dayjs";
-                // bundle i18n in a separate chunk
-              } else if (id.includes("i18n/")) {
-                return "i18n";
               }
+              // Locale JSON files are dynamic imports, so each one is its own
+              // chunk and only the active language is downloaded (see
+              // src/i18n/index.ts).
             },
+            chunkFileNames: (chunk) =>
+              // go:embed silently skips files whose names begin with "." or
+              // "_", and the intlify plugin names its message chunks
+              // "_intlify-i18n-<n>". Stripping the prefix keeps every chunk in
+              // the packaged binary instead of 404ing at runtime.
+              `assets/${chunk.name.replace(/^[._]+/, "")}-[hash].js`,
           },
         },
       },

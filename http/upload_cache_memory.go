@@ -17,7 +17,11 @@ type UploadCache interface {
 	// Register stores an upload with its expected file size. remove is called if
 	// the upload expires before completion, to delete the partial file; it must
 	// route through the uploading user's scoped filesystem so that eviction
-	// cannot follow a symlink out of the user's scope.
+	// cannot follow a symlink out of the user's scope, and it must keep files
+	// that already reached the declared size (see removeStagedUpload). The
+	// in-memory backend runs it in-process; the redis backend can only run the
+	// callbacks of the replica that staged the upload, so reclamation there is
+	// best effort across restarts.
 	Register(filePath string, fileSize int64, remove func() error)
 
 	// Complete removes an upload from the cache
