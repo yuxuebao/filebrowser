@@ -108,6 +108,8 @@ pnpm run test:coverage
 
 The frontend build (`pnpm run build`) chains typecheck, lint, tests and the Vite build. When editing locale files, keep all supported languages in sync — CI fails on missing or extra i18n keys.
 
+The backend suite runs on both `ubuntu-latest` and `windows-latest`. A single runner is not enough: package tests exercise `filepath.Join`, symlink resolution, drive roots and `exec.Command` differently per platform, and several Windows-only defects were only found once the Windows leg existed. The race detector needs cgo, which the Ubuntu image provides as gcc and the Windows image as MinGW-w64 (`CGO_ENABLED=1` is set for the step). If a test passes locally and fails in CI — or the reverse — check whether the behaviour is platform-specific before assuming a flake.
+
 ### Documentation sync (required before push)
 
 Code changes must ship with their documentation. Before pushing, run the doc-sync check and resolve every reported gap:

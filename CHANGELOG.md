@@ -6,6 +6,23 @@ All notable changes to this project will be documented in this file. See [commit
 
 Work on `develop` since `v2.63.25`. This section will become the next `v2.63.x` release.
 
+### Features
+
+- Only the active locale is downloaded. The 33 message files used to be bundled into one 851kB chunk on every first load; they are imported lazily now, and `vue-i18n` runs in composition mode so the locale can be applied once the router is ready.
+- Abandoned uploads no longer leave their partial file behind when `--redisCacheUrl` is set: each replica reclaims what it staged after asking Redis whether another replica is still writing. The reclamation runs through the uploading user's scoped filesystem, so it cannot follow a symlink out of scope.
+
+### Bug Fixes
+
+- Windows: parser separators in front of a word were folded into it, so `   mkdir   foo` ran a command named `" "`, and a command made only of whitespace was accepted. Both are rejected now.
+- An over-length tus chunk answered `500` instead of `413` on Windows: the rollback could not truncate a file opened there with `O_APPEND`. The rollback is best effort now, so the client sees the real error and the file stays consistent with the tracked offset.
+- Release binaries were missing the 99 `_intlify-i18n-*` chunks: `go:embed` skips files whose names start with `_`, so the locale chunks existed in `frontend/dist` but not inside the binary, and the page fell back to raw translation keys such as `login.username` at runtime.
+- A `.js` chunk that got no gzip sidecar returned `404`: the static handler opened `<path>.gz` unconditionally, while the build skips files below its compression threshold. Such chunks are served uncompressed instead.
+- `TestRawArchive` and `TestScopedFs` could not run on Windows (a backslash filename cannot be created there, and a `/` scope has to be expressed as a volume-relative path), which hid the two defects above from CI.
+
+### Performance
+
+- First load drops from ~495kB to ~184kB of gzipped bytes: the legacy bundle is gone (dist 44MB → 23MB, 1043 → 521 js files), locales load on demand, ace moved off the boot path, and stylesheets are served from a gzip sidecar like scripts already were.
+
 ## [2.63.25](https://github.com/yuxuebao/filebrowser/compare/v2.63.24...v2.63.25) (2026-12-10)
 
 First release built from `master` after the storage and routing rewrites. `master`

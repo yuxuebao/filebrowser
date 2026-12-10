@@ -10,6 +10,8 @@ docker compose up -d
 
 Never commit your `.env` (it holds the cache credential). Both the File Browser cache URL and the Redis ACL are derived from `FILEBROWSER_REDIS_PASSWORD`, so a copied example can never start with a known password. If you don't need the cache, you can drop the `redis` service and the `FB_REDIS_CACHE_URL` line entirely.
 
+The same URL backs the resumable upload tracker (`--redisCacheUrl`), so several replicas can share one upload. Cleanup of an abandoned upload is per replica and best effort: the replica that started the upload reclaims its partial file once the three-minute cache entry expires and Redis confirms no other replica is still writing, but a replica restarted in between leaves its staged file behind. Point uploads at a persistent directory only if you accept that residue, and give the replicas a shared clock.
+
 ## Reverse Proxy and TLS
 
 Do not expose File Browser directly to the public internet. Terminate TLS at a reverse proxy and let the app listen on loopback only:

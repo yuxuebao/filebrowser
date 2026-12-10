@@ -6,6 +6,14 @@
 
 All three features share a single execution gate (`--disableExec`, default `true`) and a single command launcher. Hook commands are parsed with the same shell-style tokenizer, and child processes inherit only a small allowlist of host variables (`PATH`, locale, timezone, temp directory) plus the variables each feature documents below. Server-side secrets such as database passwords, API tokens and cloud credentials are never passed to hook commands.
 
+## How a command line is split
+
+The splitter follows different rules depending on the platform it runs on, because the same string would not start the same program otherwise:
+
+- **Unix:** POSIX quoting rules. Whitespace separates words; single quotes keep everything literal; inside double quotes only `"`, `\`, `$` and `` ` `` can be backslash-escaped; outside quotes a backslash escapes the next character. An unclosed quote is an error rather than a silently truncated command.
+- **Windows:** `CommandLineToArgvW`-compatible quoting. Whitespace separates words only outside double quotes; backslashes are literal everywhere, so paths such as `C:\Program Files\tool.exe` survive intact. Resolve paths with `DESTINATION` and `FILE` (absolute, environment-independent) rather than quoting them by hand. `\"` is accepted for compatibility with older hook strings, but `""` is the canonical escaped quote and is unambiguous at the end of a word: a backslash there is a path separator, not an escape.
+- **Both:** separators in front of a word are never folded into it, and a command that is empty or only whitespace is rejected (`no command contained in ...`). A quoted empty word on Windows (`""`) is a real, empty argument.
+
 ## Hook Authentication
 
 Hook authentication (`--auth.method=hook`) runs an external command on every login and is therefore subject to the same execution gate as the command runner. With the default `--disableExec=true`, all login attempts fail with `403` and a startup warning is printed. To use hook authentication, set `--disableExec=false` explicitly and accept the risks described above.
