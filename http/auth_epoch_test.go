@@ -10,7 +10,6 @@ import (
 
 	"github.com/asdine/storm/v3"
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/gorilla/mux"
 
 	"github.com/filebrowser/filebrowser/v2/auth"
 	"github.com/filebrowser/filebrowser/v2/settings"
@@ -172,7 +171,7 @@ func TestRevokeEndpointInvalidatesToken(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodPost, "/api/users/1/revoke", strings.NewReader(`{"current_password":"pw12345678"}`))
 	req.Header.Set("X-Auth", old)
-	req = mux.SetURLVars(req, map[string]string{"id": "1"})
+	req.SetPathValue("id", "1")
 	rec := httptest.NewRecorder()
 	handle(userRevokeHandler, "", st, &settings.Server{Root: t.TempDir()}).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
