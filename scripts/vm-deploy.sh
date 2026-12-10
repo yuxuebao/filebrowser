@@ -19,7 +19,11 @@ for f in /tmp/filebrowser /tmp/vm-deploy.sh /tmp/filebrowser-dev.service; do
   [[ -s "$f" ]] || fail "missing upload: $f"
 done
 
-file -b /tmp/filebrowser | grep -q ELF || fail "/tmp/filebrowser is not an ELF binary"
+# Verify the ELF magic bytes directly: minimal VM images often lack `file`.
+[[ "$(head -c 4 /tmp/filebrowser | od -An -tx1 | tr -d ' \n')" == "7f454c46" ]] \
+  || fail "/tmp/filebrowser is not an ELF binary"
+[[ "$(stat -c %s /tmp/filebrowser)" -gt 10000000 ]] \
+  || fail "/tmp/filebrowser is too small to be a real build"
 
 install -d -o filebrowser -g filebrowser -m 0750 "$BASE/bin" "$BASE/files"
 install -m 0755 -o filebrowser -g filebrowser /tmp/filebrowser "$NEXT"
