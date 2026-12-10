@@ -50,6 +50,7 @@ jobs:
         with:
           ref: ${{ steps.ref.outputs.value }}
           fetch-depth: 0
+          fetch-tags: true
 
       - uses: actions/setup-go@v6
         with:
