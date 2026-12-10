@@ -1,6 +1,9 @@
 package runner
 
-import "testing"
+import (
+	"testing"
+	"unicode"
+)
 
 // FuzzParseUnixCommand guards the hand-written POSIX splitter against panics
 // and index out-of-range on arbitrary user-controlled hook strings.
@@ -66,10 +69,12 @@ func FuzzParseWindowsCommand(f *testing.F) {
 	f.Fuzz(func(t *testing.T, input string) {
 		parts := parseWindowsCommand(input)
 		if len(parts) == 0 && len(input) > 0 {
-			// Non-empty input consisting only of whitespace is the sole case
-			// that legitimately yields no words.
+			// Non-empty input consisting only of separators is the sole case
+			// that legitimately yields no words. Use the same predicate the
+			// parser uses (unicode.IsSpace), so vertical tab, form feed and the
+			// other Unicode spaces count as separators too.
 			for _, r := range input {
-				if r != ' ' && r != '\t' && r != '\n' && r != '\r' {
+				if !unicode.IsSpace(r) {
 					t.Fatalf("non-whitespace input %q yielded no words", input)
 				}
 			}

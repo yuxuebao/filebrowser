@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -29,10 +30,20 @@ func TestRawArchiveDoesNotManufactureTraversal(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Windows has no way to express this fixture: a backslash is a path
+	// separator there, so "\" cannot appear inside a filename and writing this
+	// path would silently land outside ziptest. Skip instead of asserting on a
+	// tree that cannot exist; the sanitizer is still covered on POSIX hosts.
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows cannot create filenames containing backslashes")
+	}
+
 	// One legal Linux/macOS filename whose bytes include backslashes. It does not
 	// traverse on the server; it only becomes "../../evil.sh" if the builder
 	// turns "\" into "/".
-	planted := filepath.Join(userScope, "ziptest", "..\\..\\evil.sh")
+	// Built by concatenation rather than filepath.Join, which would treat the
+	// backslashes as separators and create a different file.
+	planted := userScope + "/ziptest/" + `..\..\evil.sh`
 	if err := os.WriteFile(planted, []byte("#!/bin/sh\necho PWNED"), 0o644); err != nil {
 		t.Skipf("cannot create backslash-named file: %v", err)
 	}

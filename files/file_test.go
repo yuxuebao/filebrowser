@@ -4,6 +4,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/spf13/afero"
@@ -37,13 +38,26 @@ func TestScopedFs(t *testing.T) {
 	// root+separator used to be "//", which no path matched, so every write
 	// was rejected with os.ErrPermission (HTTP 403).
 	t.Run("filesystem root scope allows access", func(t *testing.T) {
-		f := filepath.Join(t.TempDir(), "file.txt")
-		if err := os.WriteFile(f, []byte("x"), 0o644); err != nil {
+		hostFile := filepath.Join(t.TempDir(), "file.txt")
+		if err := os.WriteFile(hostFile, []byte("x"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		fs := NewScopedFs(afero.NewOsFs(), "/")
 
-		if _, err := fs.Stat(f); err != nil {
+		// BasePathFs joins the scope with the requested name, so the request
+		// has to be expressed relative to the scope. On Windows that means
+		// dropping the volume prefix: a host-absolute "E:\Temp\file.txt" would
+		// join into "\E:\Temp\file.txt" and fail with "filename syntax is
+		// incorrect". Unix passes the absolute path through unchanged.
+		scope := "/"
+		name := hostFile
+		if vol := filepath.VolumeName(hostFile); vol != "" {
+			scope = vol + string(filepath.Separator)
+			name = strings.TrimPrefix(hostFile, vol)
+		}
+
+		fs := NewScopedFs(afero.NewOsFs(), scope)
+
+		if _, err := fs.Stat(name); err != nil {
 			t.Fatalf("expected a path under root scope to be accessible, got %v", err)
 		}
 	})

@@ -158,6 +158,14 @@ func TestParseWindowsCommand(t *testing.T) {
 			input:    `mkdir "c:\P"rogra"m f"iles`,
 			expected: []string{`mkdir`, `c:\Program files`},
 		},
+		{ // 17 - leading separators must not become a one-space word
+			input:    `   mkdir   foo`,
+			expected: []string{`mkdir`, `foo`},
+		},
+		{ // 18 - whitespace only yields no words, so the caller reports "no command"
+			input:    "   \t ",
+			expected: nil,
+		},
 	}
 
 	for i, test := range tests {

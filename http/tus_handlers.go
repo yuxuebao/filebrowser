@@ -243,7 +243,12 @@ func tusPatchUpload(w http.ResponseWriter, r *http.Request, d *data, cache Uploa
 		)
 	}
 
-	openFile, err := d.user.Fs.OpenFile(r.URL.Path, os.O_WRONLY|os.O_APPEND, d.settings.FileMode)
+	// Opened without O_APPEND on purpose: Go opens an appended file on Windows
+	// with FILE_APPEND_DATA only, and such a handle cannot Truncate — which is
+	// exactly what the over-length rollback below needs. The write position is
+	// set explicitly with Seek, and file.Size == uploadOffset was just checked,
+	// so appending is not required for correctness.
+	openFile, err := d.user.Fs.OpenFile(r.URL.Path, os.O_WRONLY, d.settings.FileMode)
 	if err != nil {
 		return http.StatusInternalServerError, fmt.Errorf("could not open file: %w", err)
 	}
@@ -271,8 +276,15 @@ func tusPatchUpload(w http.ResponseWriter, r *http.Request, d *data, cache Uploa
 	if bytesWritten > remaining {
 		// The client sent more than it declared; roll this chunk back so the
 		// file stays consistent with the tracked offset, and reject it.
+		//
+		// The rollback is best effort: failing to undo our own write must not
+		// turn the client's own error into a 500, which would hide the real
+		// cause (and is what a Windows handle opened with O_APPEND used to do).
 		if truncErr := openFile.Truncate(uploadOffset); truncErr != nil {
-			return http.StatusInternalServerError, fmt.Errorf("could not truncate file: %w", truncErr)
+			log.Printf(
+				"tus: could not roll %s back to %d bytes after an over-length PATCH: %v",
+				file.RealPath(), uploadOffset, truncErr,
+			)
 		}
 		return http.StatusRequestEntityTooLarge, fmt.Errorf("upload exceeds declared length of %d bytes", uploadLength)
 	}

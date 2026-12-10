@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"strings"
 	"unicode"
 )
 
@@ -43,7 +44,7 @@ func SplitCommandAndArgs(command string) (cmd string, args []string, err error) 
 		}
 	}
 
-	if len(parts) == 0 {
+	if len(parts) == 0 || strings.TrimSpace(parts[0]) == "" {
 		err = errors.New("no command contained in '" + command + "'")
 		return
 	}
@@ -172,6 +173,10 @@ func parseWindowsCommand(cmd string) []string {
 	var parts []string
 	var part string
 	var inQuotes bool
+	// started tracks whether the current word has begun, which is not the same
+	// as part != "": a quoted empty argument ("") is a real, empty word, and
+	// leading whitespace must not be folded into the first word.
+	var started bool
 	var lastRune rune
 
 	for i, ch := range cmd {
@@ -183,6 +188,7 @@ func parseWindowsCommand(cmd string) []string {
 			// put it in the part - for now we don't know if it's an
 			// escaping char or path separator
 			part += string(ch)
+			started = true
 			continue
 		}
 
@@ -191,6 +197,7 @@ func parseWindowsCommand(cmd string) []string {
 				// remove the backslash from the part and add the escaped quote instead
 				part = part[:len(part)-1]
 				part += string(ch)
+				started = true
 				continue
 			}
 
@@ -199,24 +206,35 @@ func parseWindowsCommand(cmd string) []string {
 				// it was an escaping quote
 				inQuotes = !inQuotes
 				part += string(ch)
+				started = true
 				continue
 			}
 
 			// normal escaping quotes
 			inQuotes = !inQuotes
+			started = true
 			continue
 		}
 
-		if unicode.IsSpace(ch) && !inQuotes && part != "" {
+		if unicode.IsSpace(ch) && !inQuotes {
+			if !started {
+				// separator before the word starts: skip it rather than
+				// turning it into a one-space argument
+				continue
+			}
 			parts = append(parts, part)
 			part = ""
+			started = false
 			continue
 		}
 
 		part += string(ch)
+		started = true
 	}
 
-	if part != "" {
+	// A quoted empty word is still a word (CommandLineToArgvW yields "" for
+	// input `"`), so the presence of a started word decides, not part's length.
+	if started {
 		parts = append(parts, part)
 	}
 
