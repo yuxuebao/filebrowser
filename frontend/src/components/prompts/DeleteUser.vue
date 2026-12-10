@@ -17,7 +17,7 @@
       </button>
       <button
         class="button button--flat"
-        @click="layoutStore.currentPrompt?.confirm"
+        @click="(e: Event) => layoutStore.currentPrompt?.confirm?.(e)"
         tabindex="2"
       >
         {{ t("buttons.delete") }}

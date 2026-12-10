@@ -26,7 +26,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 interface IProps {
   src: string;
   moveDisabledTime?: number;
-  classList?: any[];
+  classList?: string[];
   zoomStep?: number;
 }
 

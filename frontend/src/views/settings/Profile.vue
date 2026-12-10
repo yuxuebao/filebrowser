@@ -179,7 +179,7 @@ const updatePassword = async (event: Event) => {
     await api.update(data, ["password"], currentPassword.value);
     authStore.updateUser(data);
     $showSuccess(t("settings.passwordUpdated"));
-  } catch (e: any) {
+  } catch (e) {
     $showError(e);
   } finally {
     password.value = passwordConf.value = "";

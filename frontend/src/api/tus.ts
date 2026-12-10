@@ -11,7 +11,7 @@ export async function upload(
   filePath: string,
   content: ApiContent = "",
   overwrite = false,
-  onupload: any
+  onupload: UploadProgressCallback
 ) {
   if (!tusSettings) {
     // Shouldn't happen as we check for tus support before calling this function

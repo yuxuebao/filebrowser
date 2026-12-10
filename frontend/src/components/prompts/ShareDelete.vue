@@ -39,7 +39,7 @@ export default {
   methods: {
     ...mapActions(useLayoutStore, ["closeHovers"]),
     submit: function () {
-      this.currentPrompt?.confirm();
+      this.currentPrompt?.confirm?.();
     },
   },
 };

@@ -431,7 +431,7 @@ const updatePreview = async () => {
       const path = url.removeLastDir(route.path);
       const res = await api.fetch(path);
       listing.value = res.items;
-    } catch (e: any) {
+    } catch (e) {
       $showError(e);
     }
   }

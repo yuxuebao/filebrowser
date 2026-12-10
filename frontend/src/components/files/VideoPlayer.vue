@@ -33,10 +33,10 @@ const props = withDefaults(
   defineProps<{
     source: string;
     subtitles?: string[];
-    options?: any;
+    options?: Record<string, unknown>;
   }>(),
   {
-    options: {},
+    options: () => ({}),
   }
 );
 
@@ -90,7 +90,7 @@ const initVideoPlayer = async () => {
   }
 };
 
-const getOptions = (...srcOpt: any[]) => {
+const getOptions = (...srcOpt: Record<string, unknown>[]) => {
   const options = {
     controlBar: {
       skipButtons: {
@@ -143,7 +143,7 @@ const subLabel = (subUrl: string) => {
 };
 
 interface LanguageImports {
-  [key: string]: () => Promise<any>;
+  [key: string]: () => Promise<{ default: unknown }>;
 }
 
 const languageImports: LanguageImports = {

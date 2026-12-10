@@ -129,7 +129,7 @@ const copyToClipboard = (text: string) => {
   );
 };
 
-const deleteLink = async (event: Event, link: any) => {
+const deleteLink = async (event: Event, link: Share) => {
   event.preventDefault();
 
   layoutStore.showHover({

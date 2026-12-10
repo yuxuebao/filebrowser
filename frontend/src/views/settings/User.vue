@@ -247,7 +247,7 @@ const send = async (currentPassword: string) => {
 
       $showSuccess(t("settings.userUpdated"));
     }
-  } catch (e: any) {
+  } catch (e) {
     $showError(e);
   }
 };

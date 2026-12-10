@@ -6,7 +6,7 @@ interface ISettings {
   userHomeBasePath: string;
   defaults: SettingsDefaults;
   authMethod: string;
-  rules: any[];
+  rules: string[];
   branding: SettingsBranding;
   tus: SettingsTus;
   shell: string[];
@@ -21,7 +21,7 @@ interface SettingsDefaults {
   redirectAfterCopyMove: boolean;
   sorting: Sorting;
   perm: Permissions;
-  commands: any[];
+  commands: string[];
   hideDotfiles: boolean;
   dateFormat: boolean;
   aceEditorTheme: string;

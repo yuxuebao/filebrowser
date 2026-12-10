@@ -369,7 +369,7 @@ const save = async () => {
   try {
     await api.update(newSettings);
     $showSuccess(t("settings.settingsUpdated"));
-  } catch (e: any) {
+  } catch (e) {
     $showError(e);
   }
 

@@ -105,7 +105,7 @@ const submit = async (event: Event) => {
 
     await auth.login(username.value, password.value, captcha);
     router.push({ path: redirect });
-  } catch (e: any) {
+  } catch (e) {
     // console.error(e);
     if (e instanceof StatusError) {
       if (e.status === 409) {

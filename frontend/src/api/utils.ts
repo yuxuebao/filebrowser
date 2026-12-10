@@ -5,7 +5,7 @@ import { encodePath } from "@/utils/url";
 
 export class StatusError extends Error {
   constructor(
-    message: any,
+    message: string,
     public status?: number,
     public is_canceled?: boolean
   ) {
@@ -16,7 +16,7 @@ export class StatusError extends Error {
 
 export async function fetchURL(
   url: string,
-  opts: ApiOpts,
+  opts: ApiOpts = {},
   auth = true
 ): Promise<Response> {
   const authStore = useAuthStore();
@@ -63,7 +63,7 @@ export async function fetchURL(
   return res;
 }
 
-export async function fetchJSON<T>(url: string, opts?: any): Promise<T> {
+export async function fetchJSON<T>(url: string, opts?: ApiOpts): Promise<T> {
   const res = await fetchURL(url, opts);
 
   if (!res.ok) {

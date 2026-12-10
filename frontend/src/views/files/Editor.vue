@@ -272,7 +272,7 @@ const save = async (throwError?: boolean) => {
     await api.put(route.path, editor.value?.getValue());
     editor.value?.session.getUndoManager().markClean();
     buttons.success(button);
-  } catch (e: any) {
+  } catch (e) {
     buttons.done(button);
     $showError(e);
     if (throwError) throw e;

@@ -76,13 +76,19 @@ app.provide("$showSuccess", (message: string) => {
   );
 });
 
-app.provide("$showError", (error: Error | string, displayReport = true) => {
+app.provide("$showError", (error: unknown, displayReport = true) => {
   const $toast = useToast();
+  const message =
+    error instanceof Error
+      ? error.message || String(error)
+      : typeof error === "string"
+        ? error
+        : String(error);
   $toast.error(
     {
       component: CustomToast,
       props: {
-        message: (error as Error).message || error,
+        message,
         isReport: !disableExternal && displayReport,
       },
     },

@@ -33,8 +33,7 @@ export async function fetch(url: string, signal?: AbortSignal) {
 
   if (data.isDir) {
     if (!data.url.endsWith("/")) data.url += "/";
-    // Perhaps change the any
-    data.items = data.items.map((item: any, index: any) => {
+    data.items = data.items.map((item: ResourceItem, index: number) => {
       item.index = index;
       item.url = `${data.url}${encodeURIComponent(item.name)}`;
 
@@ -55,7 +54,11 @@ export async function fetchAll(url: string): Promise<RecursiveEntry[]> {
   return (await res.json()) as RecursiveEntry[];
 }
 
-async function resourceAction(url: string, method: ApiMethod, content?: any) {
+async function resourceAction(
+  url: string,
+  method: ApiMethod,
+  content?: BodyInit | null
+) {
   url = removePrefix(url);
 
   const opts: ApiOpts = {
@@ -79,7 +82,7 @@ export async function put(url: string, content = "") {
   return resourceAction(url, "PUT", content);
 }
 
-export function download(format: any, ...files: string[]) {
+export function download(format: DownloadFormat, ...files: string[]) {
   let url = `${baseURL}/api/raw`;
 
   if (files.length === 1) {
@@ -107,7 +110,7 @@ export async function post(
   url: string,
   content: ApiContent = "",
   overwrite = false,
-  onupload: any = () => {}
+  onupload: UploadProgressCallback = () => {}
 ) {
   // Use the pre-existing API if:
   const useResourcesApi =
@@ -127,7 +130,7 @@ async function postResources(
   url: string,
   content: ApiContent = "",
   overwrite = false,
-  onupload: any
+  onupload: UploadProgressCallback
 ) {
   url = removePrefix(url);
 
@@ -172,7 +175,7 @@ async function postResources(
 }
 
 function moveCopy(
-  items: any[],
+  items: MoveItem[],
   copy = false,
   overwrite = false,
   rename = false
@@ -195,11 +198,11 @@ function moveCopy(
   return Promise.all(promises);
 }
 
-export function move(items: any[], overwrite = false, rename = false) {
+export function move(items: MoveItem[], overwrite = false, rename = false) {
   return moveCopy(items, false, overwrite, rename);
 }
 
-export function copy(items: any[], overwrite = false, rename = false) {
+export function copy(items: MoveItem[], overwrite = false, rename = false) {
   return moveCopy(items, true, overwrite, rename);
 }
 
@@ -208,7 +211,7 @@ export async function checksum(url: string, algo: ChecksumAlg) {
   return (await data.json()).checksums[algo];
 }
 
-export function getDownloadURL(file: ResourceItem, inline: any) {
+export function getDownloadURL(file: ResourceItem, inline: boolean) {
   const params = {
     ...(inline && { inline: "true" }),
   };

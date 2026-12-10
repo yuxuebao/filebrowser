@@ -56,8 +56,8 @@ const $showError = inject<IToastError>("$showError")!;
 const fileStore = useFileStore();
 const layoutStore = useLayoutStore();
 
-const base = computed(() => {
-  return layoutStore.currentPrompt?.props?.base;
+const base = computed((): string | undefined => {
+  return layoutStore.currentPrompt?.props?.base as string | undefined;
 });
 
 const route = useRoute();
@@ -92,7 +92,7 @@ const submit = async (event: Event) => {
       fileStore.updateRequest(res);
     }
     if (layoutStore.currentPrompt?.confirm) {
-      layoutStore.currentPrompt?.confirm(uri);
+      layoutStore.currentPrompt?.confirm?.(uri);
     }
   } catch (e) {
     if (e instanceof Error) {

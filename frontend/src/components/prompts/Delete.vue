@@ -62,7 +62,7 @@ export default {
           await api.remove(this.$route.path);
           buttons.success("delete");
 
-          this.currentPrompt?.confirm();
+          this.currentPrompt?.confirm?.();
           this.closeHovers();
           return;
         }

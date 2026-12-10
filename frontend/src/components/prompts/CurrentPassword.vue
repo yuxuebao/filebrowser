@@ -49,7 +49,7 @@ const { currentPrompt } = layoutStore;
 const password = ref("");
 
 const submit = (event: Event) => {
-  currentPrompt?.confirm(event, password.value);
+  currentPrompt?.confirm?.(event, password.value);
 };
 
 const cancel = () => {

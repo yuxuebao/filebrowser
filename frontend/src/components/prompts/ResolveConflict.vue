@@ -145,7 +145,7 @@
           v-if="personalized"
           id="focus-prompt"
           class="button button--flat"
-          @click="(event) => currentPrompt?.confirm(event, conflict)"
+          @click="(event) => currentPrompt?.confirm?.(event, conflict)"
           :aria-label="$t('buttons.ok')"
           :title="$t('buttons.ok')"
           tabindex="1"
@@ -166,10 +166,12 @@ import dayjs from "dayjs";
 const layoutStore = useLayoutStore();
 const { currentPrompt } = layoutStore;
 
-const conflict = ref<ConflictingResource[]>(currentPrompt?.props.conflict);
+const conflict = ref<ConflictingResource[]>(
+  (currentPrompt?.props?.conflict as ConflictingResource[] | undefined) ?? []
+);
 
 const isUploadAction = ref<boolean | undefined>(
-  currentPrompt?.props.isUploadAction
+  currentPrompt?.props?.isUploadAction as boolean | undefined
 );
 
 const personalized = ref(false);
@@ -212,14 +214,14 @@ const resume = (event: Event) => {
       item.checked = ["dest"];
     }
   });
-  currentPrompt?.confirm(event, conflict.value);
+  currentPrompt?.confirm?.(event, conflict.value);
 };
 
 const resolve = (event: Event, result: Array<"origin" | "dest">) => {
   for (const item of conflict.value) {
     item.checked = result;
   }
-  currentPrompt?.confirm(event, conflict.value);
+  currentPrompt?.confirm?.(event, conflict.value);
 };
 
 const toogleCheckAll = (e: Event) => {

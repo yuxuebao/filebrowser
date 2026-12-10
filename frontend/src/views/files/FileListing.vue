@@ -417,8 +417,8 @@ const ascOrdered = computed(() =>
 const dirs = computed(() => items.value.dirs.slice(0, showLimit.value));
 
 const items = computed(() => {
-  const dirs: any[] = [];
-  const files: any[] = [];
+  const dirs: ResourceItem[] = [];
+  const files: ResourceItem[] = [];
 
   fileStore.req?.items.forEach((item) => {
     if (item.isDir) {
@@ -431,7 +431,7 @@ const items = computed(() => {
   return { dirs, files };
 });
 
-const files = computed((): Resource[] => {
+const files = computed((): ResourceItem[] => {
   let _showLimit = showLimit.value - items.value.dirs.length;
 
   if (_showLimit < 0) _showLimit = 0;
@@ -818,7 +818,7 @@ const drop = async (event: DragEvent) => {
 
     try {
       (await api.fetch(path)).items;
-    } catch (error: any) {
+    } catch (error) {
       $showError(error);
       return;
     }
@@ -902,7 +902,7 @@ const sort = async (by: string) => {
         "sorting",
       ]);
     }
-  } catch (e: any) {
+  } catch (e) {
     $showError(e);
   }
 
@@ -945,7 +945,7 @@ const download = () => {
 
   layoutStore.showHover({
     prompt: "download",
-    confirm: (format: any) => {
+    confirm: (format: DownloadFormat) => {
       layoutStore.closeHovers();
 
       const files = [];

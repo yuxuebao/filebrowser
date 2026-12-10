@@ -84,7 +84,8 @@ vi.mock("@/utils/upload", () => ({
               uploadFiles.splice(item.index, 1);
             }
           }
-          if (uploadFiles.length > 0) harness.handleFiles(uploadFiles, basePath);
+          if (uploadFiles.length > 0)
+            harness.handleFiles(uploadFiles, basePath);
         },
       });
       return;
@@ -142,6 +143,9 @@ const conflict = (
   isSmallerOnServer: true,
 });
 
+// Vue SFC setup() is a compiler-generated internal; its shape isn't exported
+// as a public type, so the test harness takes the component loosely.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function setup(component: any) {
   return component.setup({}, { expose: vi.fn() });
 }

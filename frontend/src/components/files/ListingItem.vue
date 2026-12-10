@@ -172,7 +172,7 @@ const drop = async (event: Event) => {
     }
   }
 
-  const items: any[] = [];
+  const items: MoveItem[] = [];
 
   for (const i of fileStore.selected) {
     if (fileStore.req) {

@@ -60,7 +60,7 @@
         <ul v-show="results.length > 0">
           <li v-for="(s, k) in filteredResults" :key="k">
             <router-link v-on:click="close" :to="s.url">
-              <i v-if="s.dir" class="material-icons">folder</i>
+              <i v-if="s.isDir" class="material-icons">folder</i>
               <i v-else class="material-icons">insert_drive_file</i>
               <span>./{{ s.path }}</span>
             </router-link>
@@ -99,7 +99,7 @@ const { currentPromptName } = storeToRefs(layoutStore);
 const prompt = ref<string>("");
 const active = ref<boolean>(false);
 const ongoing = ref<boolean>(false);
-const results = ref<any[]>([]);
+const results = ref<ResourceItem[]>([]);
 const reload = ref<boolean>(false);
 const resultsCount = ref<number>(50);
 
@@ -239,7 +239,7 @@ const submit = async (event: Event) => {
     await search(path, prompt.value, searchAbortController.signal, (item) =>
       results.value.push(item)
     );
-  } catch (error: any) {
+  } catch (error) {
     if (error instanceof StatusError && error.is_canceled) {
       return;
     }
