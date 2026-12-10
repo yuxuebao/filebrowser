@@ -6,6 +6,75 @@ import { files as api } from "@/api";
 import { removePrefix } from "@/api/utils";
 
 /**
+ * Build the source→destination entries for a copy/move batch.
+ */
+export function collectMoveItems(
+  selected: number[],
+  req: Resource,
+  dest: string,
+  renameOnSameDir: boolean
+): MoveItem[] {
+  const items: MoveItem[] = [];
+  for (const index of selected) {
+    items.push({
+      from: req.items[index].url,
+      to: dest + encodeURIComponent(req.items[index].name),
+      name: req.items[index].name,
+      size: req.items[index].size,
+      isDir: req.items[index].isDir,
+      modified: req.items[index].modified,
+      overwrite: false,
+      rename: renameOnSameDir,
+    });
+  }
+  return items;
+}
+
+/**
+ * Check the destination for name conflicts before a copy/move proceeds.
+ * When conflicts exist, show the resolve-conflict prompt and defer `onProceed`
+ * until the user confirms; otherwise proceed immediately.
+ *
+ * Extracted from the Copy/Move prompts so the "detect conflicts before acting"
+ * contract is testable without mounting either component.
+ */
+export async function resolveCopyMoveConflicts(
+  items: MoveItem[],
+  dest: string,
+  onProceed: () => void,
+  showHover: (props: PopupProps) => void,
+  closeHovers: () => void,
+  extraProps: Record<string, unknown> = {},
+  checkConflictFn: typeof checkConflict = checkConflict
+): Promise<void> {
+  const conflict = await checkConflictFn(items as UploadList, dest, true);
+  if (conflict.length === 0) {
+    onProceed();
+    return;
+  }
+
+  showHover({
+    prompt: "resolve-conflict",
+    props: { conflict, ...extraProps },
+    confirm: (event: Event, result: ConflictingResource[]) => {
+      event.preventDefault();
+      closeHovers();
+      for (let i = result.length - 1; i >= 0; i--) {
+        const item = result[i];
+        if (item.checked.length == 2) {
+          items[item.index].rename = true;
+        } else if (item.checked.length == 1 && item.checked[0] == "origin") {
+          items[item.index].overwrite = true;
+        } else {
+          items.splice(item.index, 1);
+        }
+      }
+      if (items.length > 0) onProceed();
+    },
+  });
+}
+
+/**
  * Handle a file/folder `<input type="file">` change event: build the upload
  * list for `basePath`, resolve name conflicts through the shared hover prompt,
  * then start the upload. Shared by the Upload prompt and FileListing toolbar

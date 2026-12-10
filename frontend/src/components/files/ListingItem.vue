@@ -208,7 +208,7 @@ const drop = async (event: Event) => {
       .catch($showError);
   };
 
-  const conflict = await upload.checkConflict(items, path, true);
+  const conflict = await upload.checkConflict(items as UploadList, path, true);
 
   if (conflict.length > 0) {
     layoutStore.showHover({

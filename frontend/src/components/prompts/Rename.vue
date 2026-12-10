@@ -41,83 +41,54 @@
   </div>
 </template>
 
-<script>
-import { mapActions, mapState, mapWritableState } from "pinia";
+<script setup lang="ts">
+import { computed, inject, ref } from "vue";
+import { useRouter } from "vue-router";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
 import url from "@/utils/url";
 import { files as api } from "@/api";
 import { removePrefix } from "@/api/utils";
 
-export default {
-  name: "rename",
-  data: function () {
-    return {
-      name: "",
-    };
-  },
-  created() {
-    this.name = this.oldName;
-  },
-  inject: ["$showError"],
-  computed: {
-    ...mapState(useFileStore, [
-      "req",
-      "selected",
-      "selectedCount",
-      "isListing",
-    ]),
-    ...mapWritableState(useFileStore, ["reload", "preselect"]),
-    oldName() {
-      if (!this.isListing) {
-        return this.req.name;
-      }
+const $showError = inject<IToastError>("$showError")!;
+const router = useRouter();
+const fileStore = useFileStore();
+const layoutStore = useLayoutStore();
 
-      if (this.selectedCount === 0 || this.selectedCount > 1) {
-        // This shouldn't happen.
-        return "";
-      }
+const isListing = fileStore.isFiles;
+const req = fileStore.req!;
 
-      return this.req.items[this.selected[0]].name;
-    },
-  },
-  methods: {
-    ...mapActions(useLayoutStore, ["closeHovers"]),
-    cancel: function () {
-      this.closeHovers();
-    },
-    submit: async function () {
-      if (this.name === "" || this.name === this.oldName) {
-        return;
-      }
-      let oldLink = "";
-      let newLink = "";
+const oldName = computed(() => {
+  if (!isListing) return req.name;
+  if (fileStore.selectedCount === 0 || fileStore.selectedCount > 1) return "";
+  return req.items[fileStore.selected[0]].name;
+});
 
-      if (!this.isListing) {
-        oldLink = this.req.url;
-      } else {
-        oldLink = this.req.items[this.selected[0]].url;
-      }
+const name = ref(oldName.value);
 
-      newLink =
-        url.removeLastDir(oldLink) + "/" + encodeURIComponent(this.name);
+const closeHovers = () => layoutStore.closeHovers();
 
-      try {
-        await api.move([{ from: oldLink, to: newLink }]);
-        if (!this.isListing) {
-          this.$router.push({ path: newLink });
-          return;
-        }
+const submit = async () => {
+  if (name.value === "" || name.value === oldName.value) return;
 
-        this.preselect = removePrefix(newLink);
+  const oldLink = !isListing
+    ? req.url
+    : req.items[fileStore.selected[0]].url;
+  const newLink =
+    url.removeLastDir(oldLink) + "/" + encodeURIComponent(name.value);
 
-        this.reload = true;
-      } catch (e) {
-        this.$showError(e);
-      }
+  try {
+    await api.move([{ from: oldLink, to: newLink }]);
+    if (!isListing) {
+      router.push({ path: newLink });
+      return;
+    }
+    fileStore.preselect = removePrefix(newLink);
+    fileStore.reload = true;
+  } catch (e) {
+    $showError(e);
+  }
 
-      this.closeHovers();
-    },
-  },
+  closeHovers();
 };
 </script>

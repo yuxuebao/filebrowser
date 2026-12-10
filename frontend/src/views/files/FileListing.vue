@@ -700,7 +700,9 @@ const paste = async (event: Event) => {
   }
 
   const path = route.path.endsWith("/") ? route.path : route.path + "/";
-  const conflict = await upload.checkConflict(items, path, true);
+  // Each pasted entry carries name/size/isDir above, so it is a valid
+  // UploadEntry for conflict detection even though api.move needs only from/to.
+  const conflict = await upload.checkConflict(items as UploadList, path, true);
 
   if (conflict.length > 0) {
     layoutStore.showHover({

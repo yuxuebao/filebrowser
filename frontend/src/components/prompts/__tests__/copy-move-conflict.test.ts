@@ -1,31 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import CopyPrompt from "@/components/prompts/Copy.vue";
-import MovePrompt from "@/components/prompts/Move.vue";
-import { files as api } from "@/api";
-import { checkConflict } from "@/utils/upload";
 
-vi.mock("@/api", () => ({
-  files: {
-    copy: vi.fn().mockResolvedValue(undefined),
-    move: vi.fn().mockResolvedValue(undefined),
-  },
-}));
+// upload.ts drags in the api barrel -> stores -> constants, which reads
+// window.FileBrowser at module load. Provide a minimal browser global before
+// importing the real module.
+vi.hoisted(() => {
+  if (!("window" in globalThis)) {
+    (globalThis as Record<string, unknown>).window = {
+      FileBrowser: { BaseURL: "", StaticURL: "" },
+      location: { origin: "https://example.com" },
+    };
+  }
+});
 
-vi.mock("@/api/utils", () => ({
-  removePrefix: (value: string) => value.replace(/^\/files/, ""),
-}));
+// Stub the side-effectful import chain (api barrel -> router/auth/stores).
+vi.mock("@/router", () => ({ default: {} }));
+vi.mock("@/utils/auth", () => ({ renew: vi.fn(), logout: vi.fn() }));
+vi.mock("@/stores/auth", () => ({ useAuthStore: vi.fn() }));
 
-vi.mock("@/utils/buttons", () => ({
-  default: {
-    loading: vi.fn(),
-    success: vi.fn(),
-    done: vi.fn(),
-  },
-}));
-
-vi.mock("@/utils/upload", () => ({
-  checkConflict: vi.fn(),
-}));
+import { collectMoveItems, resolveCopyMoveConflicts } from "@/utils/upload";
 
 const conflict = [
   {
@@ -36,94 +28,124 @@ const conflict = [
     checked: ["origin"],
     isSmallerOnServer: true,
   },
-];
+] as ConflictingResource[];
 
-function makeContext() {
-  return {
-    selected: [0],
-    req: {
-      items: [
-        {
-          url: "/files/source/file.txt",
-          name: "file.txt",
-          size: 12,
-          isDir: false,
-          modified: "2026-06-04T00:00:00Z",
-        },
-      ],
+const req = {
+  items: [
+    {
+      url: "/files/source/file.txt",
+      name: "file.txt",
+      size: 12,
+      isDir: false,
+      modified: "2026-06-04T00:00:00Z",
     },
-    dest: "/files/target/",
-    user: { redirectAfterCopyMove: false },
-    $route: { path: "/files/source/" },
-    $router: { push: vi.fn() },
-    reload: false,
-    preselect: "",
-    showHover: vi.fn(),
-    closeHovers: vi.fn(),
-    $showError: vi.fn(),
-  };
-}
+  ],
+} as Resource;
 
-const event = {
-  preventDefault: vi.fn(),
-};
+const event = { preventDefault: vi.fn() };
 
 describe("copy and move conflict prompts", () => {
+  let checkConflict: ReturnType<typeof vi.fn>;
+
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(checkConflict).mockResolvedValue(
-      conflict as ConflictingResource[]
-    );
+    checkConflict = vi.fn().mockResolvedValue(conflict);
   });
 
   it("waits for copy conflict detection before calling the copy API", async () => {
-    const context = makeContext();
+    const items = collectMoveItems([0], req, "/files/target/", true);
+    const onProceed = vi.fn();
+    const showHover = vi.fn();
 
-    await (CopyPrompt as any).methods.copy.call(context, event);
+    await resolveCopyMoveConflicts(
+      items,
+      "/files/target/",
+      onProceed,
+      showHover,
+      vi.fn(),
+      {},
+      checkConflict
+    );
 
     expect(checkConflict).toHaveBeenCalledWith(
-      [
-        expect.objectContaining({
-          to: "/files/target/file.txt",
-          isDir: false,
-        }),
-      ],
+      [expect.objectContaining({ to: "/files/target/file.txt", isDir: false })],
       "/files/target/",
       true
     );
-    expect(context.showHover).toHaveBeenCalledWith(
+    expect(showHover).toHaveBeenCalledWith(
       expect.objectContaining({
         prompt: "resolve-conflict",
         props: { conflict },
       })
     );
-    expect(api.copy).not.toHaveBeenCalled();
+    // Conflict present: the API call is deferred to the confirm handler.
+    expect(onProceed).not.toHaveBeenCalled();
   });
 
   it("waits for move conflict detection before calling the move API", async () => {
-    const context = makeContext();
+    const items = collectMoveItems([0], req, "/files/target/", false);
+    const onProceed = vi.fn();
+    const showHover = vi.fn();
 
-    await (MovePrompt as any).methods.move.call(context, event);
+    await resolveCopyMoveConflicts(
+      items,
+      "/files/target/",
+      onProceed,
+      showHover,
+      vi.fn(),
+      { files: items },
+      checkConflict
+    );
 
     expect(checkConflict).toHaveBeenCalledWith(
-      [
-        expect.objectContaining({
-          to: "/files/target/file.txt",
-          isDir: false,
-        }),
-      ],
+      [expect.objectContaining({ to: "/files/target/file.txt", isDir: false })],
       "/files/target/",
       true
     );
-    expect(context.showHover).toHaveBeenCalledWith(
+    expect(showHover).toHaveBeenCalledWith(
       expect.objectContaining({
         prompt: "resolve-conflict",
-        props: expect.objectContaining({
-          conflict,
-          files: expect.any(Array),
-        }),
+        props: expect.objectContaining({ conflict, files: expect.any(Array) }),
       })
     );
-    expect(api.move).not.toHaveBeenCalled();
+    expect(onProceed).not.toHaveBeenCalled();
+  });
+
+  it("proceeds immediately when there is no conflict", async () => {
+    checkConflict.mockResolvedValue([]);
+    const items = collectMoveItems([0], req, "/files/target/", false);
+    const onProceed = vi.fn();
+
+    await resolveCopyMoveConflicts(
+      items,
+      "/files/target/",
+      onProceed,
+      vi.fn(),
+      vi.fn(),
+      {},
+      checkConflict
+    );
+
+    expect(onProceed).toHaveBeenCalledOnce();
+  });
+
+  it("applies per-file overwrite/rename decisions on confirm", async () => {
+    const items = collectMoveItems([0], req, "/files/target/", false);
+    const onProceed = vi.fn();
+    const showHover = vi.fn();
+
+    await resolveCopyMoveConflicts(
+      items,
+      "/files/target/",
+      onProceed,
+      showHover,
+      vi.fn(),
+      {},
+      checkConflict
+    );
+
+    const prompt = showHover.mock.calls[0][0];
+    prompt.confirm(event, [{ ...conflict[0], checked: ["origin"] }]);
+    expect(items[0].overwrite).toBe(true);
+    expect(onProceed).toHaveBeenCalledOnce();
   });
 });

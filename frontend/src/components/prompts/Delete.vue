@@ -1,7 +1,7 @@
 <template>
   <div class="card floating">
     <div class="card-content">
-      <p v-if="!this.isListing || selectedCount === 1">
+      <p v-if="!isListing || selectedCount === 1">
         {{ $t("prompts.deleteMessageSingle") }}
       </p>
       <p v-else>
@@ -32,67 +32,55 @@
   </div>
 </template>
 
-<script>
-import { mapActions, mapState, mapWritableState } from "pinia";
+<script setup lang="ts">
+import { inject } from "vue";
+import { useRoute } from "vue-router";
 import { files as api } from "@/api";
 import buttons from "@/utils/buttons";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
 
-export default {
-  name: "delete",
-  inject: ["$showError"],
-  computed: {
-    ...mapState(useFileStore, [
-      "isListing",
-      "selectedCount",
-      "req",
-      "selected",
-    ]),
-    ...mapState(useLayoutStore, ["currentPrompt"]),
-    ...mapWritableState(useFileStore, ["reload", "preselect"]),
-  },
-  methods: {
-    ...mapActions(useLayoutStore, ["closeHovers"]),
-    submit: async function () {
-      buttons.loading("delete");
+const $showError = inject<IToastError>("$showError")!;
+const route = useRoute();
+const fileStore = useFileStore();
+const layoutStore = useLayoutStore();
 
-      try {
-        if (!this.isListing) {
-          await api.remove(this.$route.path);
-          buttons.success("delete");
+const isListing = fileStore.isFiles;
+const selectedCount = fileStore.selectedCount;
+const closeHovers = () => layoutStore.closeHovers();
 
-          this.currentPrompt?.confirm?.();
-          this.closeHovers();
-          return;
-        }
+const submit = async () => {
+  buttons.loading("delete");
 
-        this.closeHovers();
+  try {
+    if (!isListing) {
+      await api.remove(route.path);
+      buttons.success("delete");
+      layoutStore.currentPrompt?.confirm?.();
+      closeHovers();
+      return;
+    }
 
-        if (this.selectedCount === 0) {
-          return;
-        }
+    closeHovers();
+    if (selectedCount === 0) return;
 
-        const promises = [];
-        for (const index of this.selected) {
-          promises.push(api.remove(this.req.items[index].url));
-        }
+    const promises = [];
+    for (const index of fileStore.selected) {
+      promises.push(api.remove(fileStore.req!.items[index].url));
+    }
+    await Promise.all(promises);
+    buttons.success("delete");
 
-        await Promise.all(promises);
-        buttons.success("delete");
-
-        const nearbyItem =
-          this.req.items[Math.max(0, Math.min(this.selected) - 1)];
-
-        this.preselect = nearbyItem?.path;
-
-        this.reload = true;
-      } catch (e) {
-        buttons.done("delete");
-        this.$showError(e);
-        if (this.isListing) this.reload = true;
-      }
-    },
-  },
+    // Keep the selection near the first removed item. The original code
+    // passed the array to Math.min without spreading it; spread it here.
+    const nearbyItem =
+      fileStore.req!.items[Math.max(0, Math.min(...fileStore.selected) - 1)];
+    fileStore.preselect = nearbyItem?.path;
+    fileStore.reload = true;
+  } catch (e) {
+    buttons.done("delete");
+    $showError(e);
+    if (isListing) fileStore.reload = true;
+  }
 };
 </script>
