@@ -1,0 +1,60 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# 换行符与文本/二进制归一化
+#
+# 目的：无论克隆者的 core.autocrlf 设为 true / false / input，本仓库检出到
+# 工作树的文本文件一律为 LF；仓库内 blob 也始终存 LF。这样 Windows 与
+# Linux/macOS 上的构建、lint、diff 结果保持一致。
+# ─────────────────────────────────────────────────────────────────────────────
+
+# 默认规则：自动识别文本文件，统一 LF（仓库内与工作树均为 LF）
+* text=auto eol=lf
+
+# ── 显式声明二进制：禁止换行转换，禁止文本 diff ──────────────────────────────
+*.png    binary
+*.PNG    binary
+*.jpg    binary
+*.JPG    binary
+*.jpeg   binary
+*.JPEG   binary
+*.gif    binary
+*.GIF    binary
+*.ico    binary
+*.ICO    binary
+*.woff   binary
+*.woff2  binary
+*.ttf    binary
+*.otf    binary
+*.eot    binary
+*.pdf    binary
+*.zip    binary
+*.gz     binary
+*.br     binary
+*.exe    binary
+
+# ── 关键文本类型显式锁定 LF ──────────────────────────────────────────────────
+# 带后缀的源码：明确 text + eol=lf，避免被上层 binary 规则或本地配置影响
+*.go     text eol=lf
+*.vue    text eol=lf
+*.ts     text eol=lf
+*.tsx    text eol=lf
+*.js     text eol=lf
+*.mjs    text eol=lf
+*.json   text eol=lf
+*.md     text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+*.css    text eol=lf
+*.html   text eol=lf
+*.svg    text eol=lf
+*.sum    text eol=lf
+*.mod    text eol=lf
+
+# 脚本必须 LF，否则在 Linux/macOS 或容器内执行会报 "bad interpreter: ^M"
+*.sh     text eol=lf
+.githooks/* text eol=lf
+
+# ── Windows 专用脚本如将来引入，应保持 CRLF ─────────────────────────────────
+# （当前仓库未包含这类文件，规则先留作占位，按需启用）
+# *.bat  text eol=crlf
+# *.cmd  text eol=crlf
+# *.ps1  text eol=crlf
