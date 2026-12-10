@@ -1,6 +1,7 @@
 package files
 
 import (
+	"log"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -25,8 +26,14 @@ func CaseInsensitive(fs afero.Fs, root string) bool {
 	}
 
 	name := probe.Name()
-	probe.Close()
-	defer fs.Remove(name) //nolint:errcheck
+	if closeErr := probe.Close(); closeErr != nil {
+		log.Printf("close case-sensitivity probe %s: %v", name, closeErr)
+	}
+	defer func() {
+		if removeErr := fs.Remove(name); removeErr != nil {
+			log.Printf("remove case-sensitivity probe %s: %v", name, removeErr)
+		}
+	}()
 
 	dir, base := filepath.Split(name)
 	_, err = fs.Stat(filepath.Join(dir, strings.ToUpper(base)))

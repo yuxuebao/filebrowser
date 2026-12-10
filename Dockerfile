@@ -22,6 +22,10 @@ COPY --chown=user:user filebrowser /bin/filebrowser
 COPY --chown=user:user docker/common/ /
 COPY --chown=user:user docker/alpine/ /
 COPY --chown=user:user --from=fetcher /sbin/tini-static /bin/tini
+# busybox:musl has no package manager, so the CA bundle is copied from the
+# alpine fetcher stage. Both images are musl-based and the bundle is plain
+# PEM, so no cross-libc conversion is needed. Rebuilds always regenerate
+# these files from alpine's ca-certificates package.
 COPY --from=fetcher /etc/ca-certificates.conf /etc/ca-certificates.conf
 COPY --from=fetcher /etc/ca-certificates /etc/ca-certificates
 COPY --from=fetcher /etc/mime.types /etc/mime.types

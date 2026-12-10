@@ -180,7 +180,9 @@ func resourcePostHandler(fileCache FileCache) handleFunc {
 		}, "upload", r.URL.Path, "", d.user)
 
 		if err != nil {
-			_ = d.user.Fs.RemoveAll(r.URL.Path)
+			if cleanupErr := d.user.Fs.RemoveAll(r.URL.Path); cleanupErr != nil {
+				log.Printf("cleanup after failed upload at %s: %v", r.URL.Path, cleanupErr)
+			}
 		}
 
 		return errToStatus(err), err

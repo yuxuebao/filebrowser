@@ -98,17 +98,20 @@
     <p class="credits">
       <span>
         <span v-if="disableExternal">File Browser</span>
-        <a
-          v-else
-          rel="noopener noreferrer"
-          target="_blank"
-          href="https://github.com/yuxuebao/filebrowser"
+        <a v-else rel="noopener noreferrer" target="_blank" :href="repoURL"
           >File Browser</a
         >
         <span> {{ " " }} {{ version }}</span>
       </span>
       <span>
-        <a @click="help">{{ $t("sidebar.help") }}</a>
+        <a
+          role="button"
+          tabindex="0"
+          @click="help"
+          @keydown.enter.prevent="help"
+          @keydown.space.prevent="help"
+          >{{ $t("sidebar.help") }}</a
+        >
       </span>
     </p>
   </nav>
@@ -123,6 +126,7 @@ import { useLayoutStore } from "@/stores/layout";
 
 import * as auth from "@/utils/auth";
 import {
+  repoURL,
   version,
   signup,
   hideLoginButton,
@@ -158,6 +162,7 @@ export default {
     signup: () => signup,
     hideLoginButton: () => hideLoginButton,
     version: () => version,
+    repoURL: () => repoURL,
     disableExternal: () => disableExternal,
     disableUsedPercentage: () => disableUsedPercentage,
     canLogout: () => !noAuth && (loginPage || logoutPage !== "/login"),

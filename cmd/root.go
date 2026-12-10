@@ -58,6 +58,8 @@ var (
 // migrateFlagNames keeps accepting the pre-2.63 kebab-case flag names for
 // backward compatibility with existing deployments. Kept intentionally in the
 // fork; removing it would break configurations that still use the old names.
+// Removal is scheduled for v3.0.0; until then every use logs a deprecation
+// notice (once per flag per process).
 func migrateFlagNames(_ *pflag.FlagSet, name string) pflag.NormalizedName {
 	if newName, ok := flagNamesMigrations[name]; ok {
 
@@ -329,7 +331,7 @@ func getServerSettings(v *viper.Viper, st *storage.Storage) (*settings.Server, e
 		server.BaseURL = v.GetString("baseURL")
 		// Backward compatibility: FB_BASEURL was renamed to FB_BASE_URL upstream.
 	} else if v := os.Getenv("FB_BASEURL"); v != "" {
-		log.Println("DEPRECATION NOTICE: Environment variable FB_BASEURL has been deprecated, use FB_BASE_URL instead")
+		log.Println("DEPRECATION NOTICE: Environment variable FB_BASEURL has been deprecated, use FB_BASE_URL instead; support ends in v3.0.0")
 		server.BaseURL = v
 	}
 

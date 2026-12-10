@@ -43,7 +43,7 @@
         <p>{{ t("settings.sunsetBody") }}</p>
         <p>
           <a
-            href="https://github.com/yuxuebao/filebrowser#security"
+            :href="`${repoURL}#security`"
             target="_blank"
             rel="noopener noreferrer"
             >{{ t("settings.sunsetLink") }}</a
@@ -73,6 +73,7 @@ import { useLayoutStore } from "@/stores/layout";
 import HeaderBar from "@/components/header/HeaderBar.vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { repoURL } from "@/utils/constants";
 
 const { t } = useI18n();
 

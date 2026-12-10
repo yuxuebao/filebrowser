@@ -1,3 +1,7 @@
+// Canonical repository for this maintained fork. UI links must use this
+// constant so rebranding/forking never requires touching templates.
+export const repoURL = "https://github.com/yuxuebao/filebrowser";
+
 const name: string = window.FileBrowser.Name || "File Browser";
 const disableExternal: boolean = window.FileBrowser.DisableExternal;
 const disableUsedPercentage: boolean = window.FileBrowser.DisableUsedPercentage;

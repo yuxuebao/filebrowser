@@ -70,7 +70,7 @@
             <a
               class="link"
               target="_blank"
-              href="https://github.com/yuxuebao/filebrowser/blob/master/docs/customization.md#custom-branding"
+              :href="`${repoURL}/blob/master/docs/customization.md#custom-branding`"
               >{{ t("settings.documentation") }}</a
             >
           </i18n-t>
@@ -209,7 +209,7 @@
             <a
               class="link"
               target="_blank"
-              href="https://github.com/yuxuebao/filebrowser/blob/master/docs/command-execution.md#hook-runner"
+              :href="`${repoURL}/blob/master/docs/command-execution.md#hook-runner`"
               >{{ t("settings.documentation") }}</a
             >
           </i18n-t>
@@ -252,7 +252,7 @@ import Rules from "@/components/settings/Rules.vue";
 import Themes from "@/components/settings/Themes.vue";
 import UserForm from "@/components/settings/UserForm.vue";
 import { useLayoutStore } from "@/stores/layout";
-import { enableExec } from "@/utils/constants";
+import { enableExec, repoURL } from "@/utils/constants";
 import { getTheme, setTheme } from "@/utils/theme";
 import Errors from "@/views/Errors.vue";
 import { computed, inject, onBeforeUnmount, onMounted, ref } from "vue";

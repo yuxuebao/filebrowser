@@ -8,6 +8,8 @@
 </template>
 
 <script setup lang="ts">
+import { repoURL } from "@/utils/constants";
+
 defineProps<{
   message: string;
   reportText?: string;
@@ -15,7 +17,7 @@ defineProps<{
 }>();
 
 const clicked = () => {
-  window.open("https://github.com/yuxuebao/filebrowser/issues/new/choose");
+  window.open(`${repoURL}/issues/new/choose`);
 };
 </script>
 
