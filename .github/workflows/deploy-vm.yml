@@ -56,13 +56,36 @@ jobs:
         with:
           go-version: "1.26.x"
 
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: "frontend/package.json"
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24.x"
+          cache: "pnpm"
+          cache-dependency-path: "frontend/pnpm-lock.yaml"
+
+      # frontend/dist is embedded via //go:embed dist/* (frontend/assets.go).
+      # Building the backend without it bakes in an empty FS and every
+      # non-API path returns 404, so the frontend MUST be built first.
+      - name: Build frontend assets
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
       - name: Cross-compile linux/amd64
         run: |
           mkdir -p dist
+          VERSION="$(git describe --tags --abbrev=0 --match='v*' 2>/dev/null | cut -c2- || echo dev)"
+          COMMIT="$(git rev-parse --short HEAD)"
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-            go build -trimpath -ldflags="-s -w" -o dist/filebrowser .
+            go build -trimpath -ldflags="-s -w -X github.com/filebrowser/filebrowser/v2/version.Version=${VERSION} -X github.com/filebrowser/filebrowser/v2/version.CommitSHA=${COMMIT}" -o dist/filebrowser .
           file dist/filebrowser | grep -q ELF
           test "$(stat -c %s dist/filebrowser)" -gt 10000000
+          # Guard against the empty-embed regression that caused 404s.
+          grep -aq 'public/index.html' dist/filebrowser
           ./dist/filebrowser version | head -3
 
       - uses: actions/upload-artifact@v4

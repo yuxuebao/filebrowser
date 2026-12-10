@@ -226,7 +226,7 @@ No new secret is needed — the OIDC token is short-lived and issued by Actions.
 
 ### Deploy flow and rollback
 
-1. Resolve the ref, cross-compile `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build`, verify the ELF artifact.
+1. Resolve the ref, build the frontend (`pnpm install --frozen-lockfile && pnpm run build` in `frontend/`), then cross-compile `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build`, verify the ELF artifact and assert that `public/index.html` is embedded (`grep -aq`). The frontend step is mandatory: `frontend/assets.go` embeds `dist/*`, so building only the backend produces a binary whose non-API routes all return 404.
 2. Authenticate to GCP via WIF; `gcloud compute scp` uploads the binary, `scripts/vm-deploy.sh` and `deploy/filebrowser-dev.service` over IAP.
 3. The remote script keeps the running binary as `filebrowser.previous`, atomically moves the new one into place, installs the systemd unit if absent, restarts the service and polls `http://127.0.0.1:8081/health` for up to 30 s.
 4. On any failure (including a failed health check) the previous binary is restored and the service restarted. On success the deployed version is printed to the job log.
