@@ -1,0 +1,113 @@
+name: Deploy to VM
+
+# Deploys a linux/amd64 build of the selected ref to instance-2 over the
+# Identity-Aware Proxy tunnel. No public SSH port and no long-lived GCP key:
+# authentication uses GitHub OIDC -> GCP Workload Identity Federation.
+#
+# Prerequisites (one-time): see docs/deployment.md "GitHub Actions auto-deploy".
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or SHA to deploy"
+        required: true
+        default: "develop"
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write # required by google-github-actions/auth for OIDC
+
+concurrency:
+  group: deploy-instance-2
+  cancel-in-progress: false
+
+env:
+  GCP_PROJECT: project-bd4896c9-df4f-4f16-bcd
+  GCP_ZONE: us-west1-b
+  VM_NAME: instance-2
+  VM_USER: fbdeploy
+  REMOTE_DIR: /mnt/disks/data/fb-develop
+
+jobs:
+  build:
+    name: Build static binary
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve ref
+        id: ref
+        run: |
+          REF="${{ github.event.inputs.ref }}"
+          if [ -z "$REF" ]; then REF="${{ github.event.release.tag_name }}"; fi
+          if [ -z "$REF" ]; then REF="${{ github.ref_name }}"; fi
+          echo "value=$REF" >> "$GITHUB_OUTPUT"
+          echo "Deploying ref: $REF"
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.ref.outputs.value }}
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.x"
+
+      - name: Cross-compile linux/amd64
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+            go build -trimpath -ldflags="-s -w" -o dist/filebrowser .
+          file dist/filebrowser | grep -q ELF
+          test "$(stat -c %s dist/filebrowser)" -gt 10000000
+          ./dist/filebrowser version | head -3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: filebrowser-linux-amd64
+          path: dist/filebrowser
+          retention-days: 1
+
+    outputs:
+      ref: ${{ steps.ref.outputs.value }}
+
+  deploy:
+    name: Deploy over IAP
+    needs: build
+    # Skip silently until the repository variables are configured.
+    if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_DEPLOY_SA != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.build.outputs.ref }}
+          path: src
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: filebrowser-linux-amd64
+          path: dist
+
+      - name: Upload binary and deploy assets
+        run: |
+          chmod +x dist/filebrowser src/scripts/vm-deploy.sh
+          gcloud compute scp --tunnel-through-iap --quiet \
+            --project="$GCP_PROJECT" --zone="$GCP_ZONE" \
+            dist/filebrowser src/scripts/vm-deploy.sh src/deploy/filebrowser-dev.service \
+            "$VM_USER@$VM_NAME:/tmp/"
+
+      - name: Replace binary, restart and health-check
+        run: |
+          gcloud compute ssh --tunnel-through-iap --quiet \
+            --project="$GCP_PROJECT" --zone="$GCP_ZONE" \
+            "$VM_USER@$VM_NAME" -- \
+            "sudo bash /tmp/vm-deploy.sh '${{ needs.build.outputs.ref }}'"
