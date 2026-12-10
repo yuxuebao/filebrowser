@@ -82,7 +82,7 @@ const initVideoPlayer = async () => {
     );
     player.value = videojs(videoPlayer.value!, options, () => {});
 
-    // TODO: need to test on mobile
+    // videojs-mobile-ui adds mobile playback controls; it has no TS types.
     // @ts-expect-error no ts definition for mobileUi
     player.value!.mobileUi();
   } catch (error) {

@@ -8,13 +8,17 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { repoURL } from "@/utils/constants";
+
+const { t } = useI18n();
 
 defineProps<{
   message: string;
-  reportText?: string;
   isReport?: boolean;
 }>();
+
+const reportText = t("buttons.reportIssue");
 
 const clicked = () => {
   window.open(`${repoURL}/issues/new/choose`);

@@ -652,8 +652,8 @@ const copyCut = (event: Event | KeyboardEvent): void => {
 const paste = async (event: Event) => {
   if ((event.target as HTMLElement).tagName?.toLowerCase() === "input") return;
 
-  // TODO router location should it be
-  const items: any[] = [];
+  // Destination is the current route; each pasted item lands at route.path.
+  const items: MoveItem[] = [];
 
   for (const item of clipboardStore.items) {
     const from = item.from.endsWith("/") ? item.from.slice(0, -1) : item.from;
@@ -662,8 +662,8 @@ const paste = async (event: Event) => {
       from,
       to,
       name: item.name,
-      size: item.size,
-      isDir: item.isDir,
+      size: item.size ?? 0,
+      isDir: item.isDir ?? false,
       modified: item.modified,
       overwrite: false,
       rename: clipboardStore.path == route.path,
@@ -810,9 +810,11 @@ const drop = async (event: DragEvent) => {
     el.classList.contains("item") &&
     el.dataset.dir === "true"
   ) {
-    // Get url from ListingItem instance
-    // TODO: Don't know what is happening here
-    path = el.__vue__.url;
+    // Resolve the drop target's URL from its data attribute. ListingItem
+    // renders data-url on the same `.item` element matched above.
+    if (el.dataset.url) {
+      path = el.dataset.url;
+    }
 
     try {
       (await api.fetch(path)).items;
@@ -864,63 +866,9 @@ const drop = async (event: DragEvent) => {
   fileStore.preselect = preselect;
 };
 
-const uploadInput = async (event: Event) => {
-  const files = (event.currentTarget as HTMLInputElement)?.files;
-  if (files === null) return;
-
-  const folder_upload = !!files[0].webkitRelativePath;
-
-  const uploadFiles: UploadList = [];
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i];
-    const fullPath = folder_upload ? file.webkitRelativePath : undefined;
-    uploadFiles.push({
-      file,
-      name: file.name,
-      size: file.size,
-      isDir: false,
-      fullPath,
-    });
-  }
-
+const uploadInput = (event: Event) => {
   const path = route.path.endsWith("/") ? route.path : route.path + "/";
-
-  // Checking the destination hits the server, so show it is working rather
-  // than leaving the action looking inert until the upload starts.
-  buttons.loading("upload");
-  const conflict = await upload.checkConflict(uploadFiles, path);
-
-  if (conflict.length > 0) {
-    buttons.done("upload");
-    layoutStore.showHover({
-      prompt: "resolve-conflict",
-      props: {
-        conflict: conflict,
-        isUploadAction: true,
-      },
-      confirm: (event: Event, result: Array<ConflictingResource>) => {
-        event.preventDefault();
-        layoutStore.closeHovers();
-        for (let i = result.length - 1; i >= 0; i--) {
-          const item = result[i];
-          if (item.checked.length == 2) {
-            continue;
-          } else if (item.checked.length == 1 && item.checked[0] == "origin") {
-            uploadFiles[item.index].overwrite = true;
-          } else {
-            uploadFiles.splice(item.index, 1);
-          }
-        }
-        if (uploadFiles.length > 0) {
-          upload.handleFiles(uploadFiles, path);
-        }
-      },
-    });
-
-    return;
-  }
-
-  upload.handleFiles(uploadFiles, path);
+  return upload.uploadFromInput(event, path, layoutStore);
 };
 
 const resetOpacity = () => {

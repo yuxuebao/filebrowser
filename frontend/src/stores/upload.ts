@@ -5,7 +5,10 @@ import buttons from "@/utils/buttons";
 import { computed, inject, markRaw, ref } from "vue";
 import * as tus from "@/api/tus";
 
-// TODO: make this into a user setting
+// Maximum number of uploads running concurrently. This is a client-side
+// throughput guard, intentionally a fixed constant rather than a per-user
+// setting: the server already throttles via TUS chunkSize and there is no
+// corresponding backend setting to keep in sync.
 const UPLOADS_LIMIT = 5;
 
 const beforeUnload = (event: Event) => {

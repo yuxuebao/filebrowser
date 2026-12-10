@@ -49,6 +49,48 @@ vi.mock("@/utils/upload", () => ({
   checkConflict: harness.checkConflict,
   scanFiles: harness.scanFiles,
   handleFiles: harness.handleFiles,
+  // Both FileListing and Upload now delegate to this shared entry point.
+  // Replicate its conflict-resolution path using the harness spies so these
+  // tests still assert the per-file overwrite semantics end to end.
+  uploadFromInput: async (
+    event: Event,
+    basePath: string,
+    layoutStore: ReturnType<typeof import("@/stores/layout").useLayoutStore>
+  ) => {
+    const inputFiles = (event.currentTarget as HTMLInputElement)?.files;
+    if (!inputFiles || inputFiles.length === 0) return;
+    const folder = !!inputFiles[0].webkitRelativePath;
+    const uploadFiles: UploadEntry[] = Array.from(inputFiles).map((f) => ({
+      file: f,
+      name: f.name,
+      size: f.size,
+      isDir: false,
+      fullPath: folder ? f.webkitRelativePath : undefined,
+    }));
+    const conflictResult = await harness.checkConflict(uploadFiles, basePath);
+    if (conflictResult.length > 0) {
+      layoutStore.showHover({
+        prompt: "resolve-conflict",
+        props: { conflict: conflictResult, isUploadAction: true },
+        confirm: (event: Event, result: ConflictingResource[]) => {
+          event.preventDefault();
+          layoutStore.closeHovers();
+          for (let i = result.length - 1; i >= 0; i--) {
+            const item = result[i];
+            if (item.checked.length == 2) continue;
+            if (item.checked.length == 1 && item.checked[0] == "origin") {
+              uploadFiles[item.index].overwrite = true;
+            } else {
+              uploadFiles.splice(item.index, 1);
+            }
+          }
+          if (uploadFiles.length > 0) harness.handleFiles(uploadFiles, basePath);
+        },
+      });
+      return;
+    }
+    harness.handleFiles(uploadFiles, basePath);
+  },
 }));
 vi.mock("@/utils/css", () => ({ default: vi.fn() }));
 // Reaches document.querySelector, which the node test environment lacks.

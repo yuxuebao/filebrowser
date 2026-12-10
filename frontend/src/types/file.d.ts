@@ -57,6 +57,20 @@ interface ClipItem {
   modified?: string;
 }
 
+/** A single source→destination entry passed to api.copy / api.move and
+ *  upload.checkConflict. Structurally compatible with UploadEntry. */
+interface MoveItem {
+  from: string;
+  to?: string;
+  name: string;
+  size: number;
+  isDir: boolean;
+  modified?: string;
+  overwrite?: boolean;
+  rename?: boolean;
+  fullPath?: string;
+}
+
 interface BreadCrumb {
   name: string;
   url: string;

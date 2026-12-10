@@ -16,6 +16,7 @@
     @touchcancel="handleTouchCancel"
     @touchmove="handleTouchMove"
     :data-dir="isDir"
+    :data-url="url"
     :data-type="type"
     :aria-label="name"
     :aria-selected="isSelected"
@@ -188,11 +189,12 @@ const drop = async (event: Event) => {
     }
   }
 
-  // Get url from ListingItem instance
-  if (el === null) {
+  if (el === null || !el.dataset.url) {
     return;
   }
-  const path = el.__vue__.url;
+  // Read the destination URL from the item's data attribute instead of
+  // reflecting Vue internals onto the DOM via $el.__vue__.
+  const path = el.dataset.url;
 
   const action = (overwrite?: boolean, rename?: boolean) => {
     const action =

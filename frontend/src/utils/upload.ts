@@ -1,8 +1,70 @@
 import { useLayoutStore } from "@/stores/layout";
 import { useUploadStore } from "@/stores/upload";
 import url from "@/utils/url";
+import buttons from "@/utils/buttons";
 import { files as api } from "@/api";
 import { removePrefix } from "@/api/utils";
+
+/**
+ * Handle a file/folder `<input type="file">` change event: build the upload
+ * list for `basePath`, resolve name conflicts through the shared hover prompt,
+ * then start the upload. Shared by the Upload prompt and FileListing toolbar
+ * so both entry points behave identically.
+ */
+export async function uploadFromInput(
+  event: Event,
+  basePath: string,
+  layoutStore: ReturnType<typeof useLayoutStore>
+): Promise<void> {
+  const inputFiles = (event.currentTarget as HTMLInputElement)?.files;
+  if (!inputFiles || inputFiles.length === 0) return;
+
+  const folderUpload = !!inputFiles[0].webkitRelativePath;
+  const uploadFiles: UploadList = [];
+  for (let i = 0; i < inputFiles.length; i++) {
+    const file = inputFiles[i];
+    uploadFiles.push({
+      file,
+      name: file.name,
+      size: file.size,
+      isDir: false,
+      fullPath: folderUpload ? file.webkitRelativePath : undefined,
+    });
+  }
+
+  // Hitting the server to check the destination keeps the button visibly
+  // busy instead of looking inert until the actual upload starts.
+  buttons.loading("upload");
+  const conflict = await checkConflict(uploadFiles, basePath);
+
+  if (conflict.length > 0) {
+    buttons.done("upload");
+    layoutStore.showHover({
+      prompt: "resolve-conflict",
+      props: { conflict, isUploadAction: true },
+      confirm: (event: Event, result: Array<ConflictingResource>) => {
+        event.preventDefault();
+        layoutStore.closeHovers();
+        for (let i = result.length - 1; i >= 0; i--) {
+          const item = result[i];
+          if (item.checked.length == 2) {
+            continue;
+          } else if (item.checked.length == 1 && item.checked[0] == "origin") {
+            uploadFiles[item.index].overwrite = true;
+          } else {
+            uploadFiles.splice(item.index, 1);
+          }
+        }
+        if (uploadFiles.length > 0) {
+          handleFiles(uploadFiles, basePath);
+        }
+      },
+    });
+    return;
+  }
+
+  handleFiles(uploadFiles, basePath);
+}
 
 /**
  * The path used to detect conflicts against the server's recursive listing.
