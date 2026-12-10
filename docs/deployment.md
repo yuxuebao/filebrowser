@@ -144,6 +144,8 @@ banaction_allports = iptables-allports
 | `release: published` (`v*`) | deploys the released tag |
 | `workflow_dispatch` with `ref` | deploys any branch / tag / SHA, no release needed |
 
+GitHub only registers workflows from the default branch (`master` here), and a `release` event resolves the workflow at the tag's commit. The workflow, `scripts/vm-deploy.sh` and `deploy/filebrowser-dev.service` are therefore mirrored on both `develop` and `master`; keep the three files byte-identical when changing them. Documentation updates land on `develop` and reach `master` with the next release.
+
 The deploy job is skipped until the repository variables below are configured. `concurrency` prevents two deployments from overlapping; `id-token: write` is required for OIDC.
 
 ### One-time GCP setup
