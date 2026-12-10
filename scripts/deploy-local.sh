@@ -26,11 +26,17 @@ git -C "$REPO_DIR" pull --ff-only origin "$REF"
 say "2/5  Build frontend assets"
 cd "$REPO_DIR/frontend"
 pnpm install --frozen-lockfile --store-dir /tmp/pnpm-store
-# qaxsafe's trash shim blocks vite's emptyOutDir when dist has files; clear it first.
-rm -f dist/.gitkeep 2>/dev/null || true
-find dist -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
+# The local safe-delete shim blocks vite's emptyOutDir on a large dist tree.
+# Move the previous build aside instead of bulk-deleting it; dist is gitignored.
+if [ -d dist ] && [ -n "$(ls -A dist 2>/dev/null)" ]; then
+  mv dist "/tmp/fb-dist-old-$(date +%Y%m%d%H%M%S)"
+fi
+mkdir -p dist
 pnpm exec vite build
 [ -f dist/index.html ] || { echo "ERROR: frontend build produced no dist/index.html" >&2; exit 1; }
+# dist/.gitkeep is tracked; vite's emptyOutDir removes it. Restore it so the
+# deploy never leaves the local working tree dirty.
+[ -f dist/.gitkeep ] || : > dist/.gitkeep
 
 say "3/5  Cross-compile linux/amd64 with embedded frontend"
 cd "$REPO_DIR"
