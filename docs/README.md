@@ -17,6 +17,7 @@ File Browser provides a file managing interface within a specified directory and
 - [Customization](customization.md)
 - [Authentication](authentication.md)
 - [Command Execution](command-execution.md)
+- [Configuration Reference](configuration.md)
 - [Deployment](deployment.md)
 - [Troubleshooting](troubleshooting.md)
 - [Token revocation](token-revocation.md)
