@@ -39,3 +39,9 @@ build/
 
 default.nix
 Dockerfile.dev
+
+# Private deployment tooling and environment specifics (local only, never published)
+/scripts/
+/deploy/
+__pycache__/
+*.pyc

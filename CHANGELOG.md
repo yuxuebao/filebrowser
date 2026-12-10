@@ -29,6 +29,7 @@ Work on `develop` since `v2.63.24`. This section will become the next `v2.63.x` 
 - Tightened frontend types (removed broad `any` use), enabled stricter ESLint rules, and added an i18n key-parity check in CI.
 - Pinned `vue-toastification` to `2.0.0-rc.5` (the only Vue 3-compatible release).
 - Unified Go 1.26 / Node 24 toolchain versions across `go.mod`, CI and release workflows.
+- Deployment tooling and host-specific notes are no longer published: `scripts/` and `deploy/` are gitignored, and the cloud-provider deployment section was removed from `docs/deployment.md`.
 
 ## [2.63.24](https://github.com/yuxuebao/filebrowser/compare/v2.63.23...v2.63.24) (2026-12-09)
 
