@@ -25,7 +25,10 @@ done
 [[ "$(stat -c %s /tmp/filebrowser)" -gt 10000000 ]] \
   || fail "/tmp/filebrowser is too small to be a real build"
 
-install -d -o filebrowser -g filebrowser -m 0750 "$BASE/bin" "$BASE/files"
+# install -d alone leaves a pre-created $BASE owned by root, which prevents the
+# service user from writing its bbolt database. Normalize ownership every run.
+install -d -o filebrowser -g filebrowser -m 0750 "$BASE" "$BASE/bin" "$BASE/files"
+chown filebrowser:filebrowser "$BASE" "$BASE/bin" "$BASE/files"
 install -m 0755 -o filebrowser -g filebrowser /tmp/filebrowser "$NEXT"
 
 # Keep the running version as a rollback point (never touch the old instance).
