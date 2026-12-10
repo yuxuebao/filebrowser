@@ -8,7 +8,13 @@
 
 This is a community-maintained fork of [File Browser](https://github.com/filebrowser/filebrowser), which was archived by its original maintainers on 2026-09-01. This fork continues development from the last upstream snapshot (`v2.63.23`, commit `e8a388f8`); version numbers continue from the `v2.63.x` series.
 
+**`https://github.com/yuxuebao/filebrowser` is the authoritative source for this fork.** The Go module path remains `github.com/filebrowser/filebrowser/v2` for import compatibility with existing code; it does not point to a maintained upstream repository. Please file issues and submit pull requests here, not at the archived upstream project.
+
 File Browser provides a file managing interface within a specified directory and it can be used to upload, delete, preview and edit your files. It is a **create-your-own-cloud**-kind of software: install it on a server, point it at a path, and access your files through a web interface.
+
+## Module path
+
+The Go module path stays `github.com/filebrowser/filebrowser/v2` so existing imports and downstream builds keep working. The authoritative source, issue tracker and releases for this maintained fork are at [yuxuebao/filebrowser](https://github.com/yuxuebao/filebrowser).
 
 ## Supported versions
 

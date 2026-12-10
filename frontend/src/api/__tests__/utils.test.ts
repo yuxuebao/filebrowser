@@ -59,8 +59,10 @@ function mockFetch(opts: {
 }) {
   const headers = new Headers(opts.headers || {});
   if (opts.renew) headers.set("X-Renew-Token", "true");
+  const status = opts.status ?? 200;
   const response = {
-    status: opts.status ?? 200,
+    status,
+    ok: status >= 200 && status < 300,
     statusText: opts.statusText ?? "OK",
     headers,
     text: vi.fn().mockResolvedValue(opts.body ?? ""),
@@ -173,16 +175,20 @@ describe("fetchJSON", () => {
     mockFetch({ status: 200 });
     await expect(fetchJSON("/api/info")).resolves.toEqual({ ok: true });
   });
+
+  it("returns an empty object on 204", async () => {
+    mockFetch({ status: 204 });
+    await expect(fetchJSON("/api/no-content")).resolves.toEqual({});
+  });
 });
 
 describe("createURL", () => {
   it("joins baseURL, encodes each path segment and appends query params", () => {
     const url = createURL("/resources/my file.txt", { q: "a b", page: "2" });
-    // createURL ensures baseURL ends with "/" then concatenates the endpoint;
-    // with a leading-slash endpoint this yields a double slash — the actual
-    // behavior callers rely on, asserted here to catch regressions.
+    // createURL normalizes the baseURL/endpoint boundary: a leading slash on
+    // the endpoint must not produce a double slash.
     expect(url).toBe(
-      "https://example.com/api//resources/my%20file.txt?q=a+b&page=2"
+      "https://example.com/api/resources/my%20file.txt?q=a+b&page=2"
     );
   });
 });

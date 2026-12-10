@@ -79,6 +79,26 @@ func epochProtectedStatus(t *testing.T, st *storage.Storage, token string) int {
 	return rec.Code
 }
 
+func TestTokenWithWrongIssuerIsRejected(t *testing.T) {
+	st := epochTestStorage(t)
+	claims := &authToken{
+		User:  userInfo{ID: 1, Username: "u", Perm: users.Permissions{Admin: true}},
+		Epoch: 0,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:    "different issuer",
+			IssuedAt:  jwt.NewNumericDate(time.Now().Add(-time.Minute)),
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+		},
+	}
+	signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(epochTestKey)
+	if err != nil {
+		t.Fatalf("failed to sign token: %v", err)
+	}
+	if code := epochProtectedStatus(t, st, signed); code != http.StatusUnauthorized {
+		t.Fatalf("token with wrong issuer: got %d, want %d", code, http.StatusUnauthorized)
+	}
+}
+
 func TestTokenEpochRevokesOldTokens(t *testing.T) {
 	st := epochTestStorage(t)
 	old := signEpochToken(t, 0)

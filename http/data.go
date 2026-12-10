@@ -151,9 +151,10 @@ func isPrivateIP(address string) bool {
 	return false
 }
 
-// clientIPFromRequest derives the client IP for error logging. It mirrors the
-// behavior of the retired tomasen/realip package: X-Forwarded-For's first
-// public address wins, then X-Real-Ip, then the connection's remote address.
+// clientIPFromRequest derives the client IP for error logging from the
+// request headers and remote address. It accepts only private-network and
+// loopback sources as trusted hops: X-Forwarded-For's first public address
+// wins, then X-Real-Ip, then the connection's remote address.
 // NOTE: these headers are client-controlled unless a trusted proxy strips
 // them; the value is used for logging only, never for authorization.
 func clientIPFromRequest(r *http.Request) string {

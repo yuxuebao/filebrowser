@@ -1,6 +1,6 @@
 import { useAuthStore } from "@/stores/auth";
 import { renew, logout } from "@/utils/auth";
-import { baseURL } from "@/utils/constants";
+import { baseURL, origin } from "@/utils/constants";
 import { encodePath } from "@/utils/url";
 
 export class StatusError extends Error {
@@ -66,11 +66,16 @@ export async function fetchURL(
 export async function fetchJSON<T>(url: string, opts?: any): Promise<T> {
   const res = await fetchURL(url, opts);
 
-  if (res.status === 200) {
-    return res.json() as Promise<T>;
+  if (!res.ok) {
+    throw new StatusError(`${res.status} ${res.statusText}`, res.status);
   }
 
-  throw new StatusError(`${res.status} ${res.statusText}`, res.status);
+  // 204 No Content has no body to parse; callers treat it as an empty result.
+  if (res.status === 204) {
+    return {} as T;
+  }
+
+  return res.json() as Promise<T>;
 }
 
 export function removePrefix(url: string): string {
@@ -82,11 +87,9 @@ export function removePrefix(url: string): string {
 }
 
 export function createURL(endpoint: string, searchParams = {}): string {
-  let prefix = baseURL;
-  if (!prefix.endsWith("/")) {
-    prefix = prefix + "/";
-  }
-  const url = new URL(prefix + encodePath(endpoint), origin);
+  const prefix = baseURL.endsWith("/") ? baseURL : baseURL + "/";
+  const path = endpoint.startsWith("/") ? endpoint.slice(1) : endpoint;
+  const url = new URL(prefix + encodePath(path), origin);
   url.search = new URLSearchParams(searchParams).toString();
 
   return url.toString();

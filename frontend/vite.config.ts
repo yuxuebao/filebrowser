@@ -1,5 +1,5 @@
 import path from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import vue from "@vitejs/plugin-vue";
 import VueI18nPlugin from "@intlify/unplugin-vue-i18n/vite";
 import legacy from "@vitejs/plugin-legacy";
@@ -24,12 +24,24 @@ const resolve = {
   },
 };
 
+const test = {
+  environment: "node" as const,
+  include: ["src/**/*.{test,spec}.ts"],
+  clearMocks: true,
+  coverage: {
+    provider: "v8" as const,
+    reporter: ["text", "lcov"],
+    include: ["src/**/*.ts", "src/**/*.vue"],
+  },
+};
+
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => {
   if (command === "serve") {
     return {
       plugins,
       resolve,
+      test,
       server: {
         proxy: {
           "/api/command": {
@@ -45,6 +57,7 @@ export default defineConfig(({ command }) => {
     return {
       plugins,
       resolve,
+      test,
       base: "",
       build: {
         rollupOptions: {

@@ -22,6 +22,7 @@ const (
 	DefaultTokenExpirationTime = time.Hour * 2
 
 	maxAuthBodySize = 1 << 20 // 1 MiB
+	tokenIssuer     = "File Browser"
 )
 
 type userInfo struct {
@@ -121,7 +122,11 @@ func withUser(fn handleFunc) handleFunc {
 		}
 
 		var tk authToken
-		p := jwt.NewParser(jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}), jwt.WithExpirationRequired())
+		p := jwt.NewParser(
+			jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+			jwt.WithExpirationRequired(),
+			jwt.WithIssuer(tokenIssuer),
+		)
 		token, err := request.ParseFromRequest(r, &extractor{}, keyFunc, request.WithClaims(&tk), request.WithParser(p))
 		if (err != nil || !token.Valid) && !renewableErr(err, r, d, &tk) {
 			return http.StatusUnauthorized, nil
@@ -280,7 +285,7 @@ func printToken(w http.ResponseWriter, _ *http.Request, d *data, user *users.Use
 		RegisteredClaims: jwt.RegisteredClaims{
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(tokenExpirationTime)),
-			Issuer:    "File Browser",
+			Issuer:    tokenIssuer,
 		},
 	}
 
