@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/asdine/storm/v3"
 	"github.com/golang-jwt/jwt/v5"
 
 	"github.com/filebrowser/filebrowser/v2/auth"
@@ -23,7 +22,7 @@ var epochTestKey = []byte("epoch-test-signing-key")
 func epochTestStorage(t *testing.T) *storage.Storage {
 	t.Helper()
 
-	db, err := storm.Open(filepath.Join(t.TempDir(), "db"))
+	db, err := bolt.Open(filepath.Join(t.TempDir(), "db"), 0600)
 	if err != nil {
 		t.Fatalf("failed to open db: %v", err)
 	}

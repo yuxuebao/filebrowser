@@ -1,13 +1,13 @@
 package bolt
 
 import (
-	"github.com/asdine/storm/v3"
+	bolt "go.etcd.io/bbolt"
 
 	"github.com/filebrowser/filebrowser/v2/settings"
 )
 
 type settingsBackend struct {
-	db *storm.DB
+	db *bolt.DB
 }
 
 func (s settingsBackend) Get() (*settings.Settings, error) {

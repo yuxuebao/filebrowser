@@ -1,22 +1,13 @@
 package bolt
 
 import (
-	"errors"
-
-	"github.com/asdine/storm/v3"
-
-	fberrors "github.com/filebrowser/filebrowser/v2/errors"
+	bolt "go.etcd.io/bbolt"
 )
 
-func get(db *storm.DB, name string, to interface{}) error {
-	err := db.Get("config", name, to)
-	if errors.Is(err, storm.ErrNotFound) {
-		return fberrors.ErrNotExist
-	}
-
-	return err
+func get(db *bolt.DB, name string, to interface{}) error {
+	return kvGet(db, bucketConfig, name, to)
 }
 
-func save(db *storm.DB, name string, from interface{}) error {
-	return db.Set("config", name, from)
+func save(db *bolt.DB, name string, from interface{}) error {
+	return kvPut(db, bucketConfig, name, from)
 }

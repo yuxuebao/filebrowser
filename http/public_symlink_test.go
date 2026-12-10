@@ -11,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/asdine/storm/v3"
 	"github.com/filebrowser/filebrowser/v2/files"
 	"github.com/filebrowser/filebrowser/v2/settings"
 	"github.com/filebrowser/filebrowser/v2/share"
@@ -40,7 +39,7 @@ func symlinkShareStorage(t *testing.T) *storage.Storage {
 		t.Skipf("cannot create symlink on this platform: %v", err)
 	}
 
-	db, err := storm.Open(filepath.Join(t.TempDir(), "db"))
+	db, err := bolt.Open(filepath.Join(t.TempDir(), "db"), 0600)
 	if err != nil {
 		t.Fatalf("failed to open db: %v", err)
 	}
@@ -145,7 +144,7 @@ func TestPublicShareSymlinkFollowedWhenEnabled(t *testing.T) {
 		t.Skipf("cannot create symlink on this platform: %v", err)
 	}
 
-	db, err := storm.Open(filepath.Join(t.TempDir(), "db"))
+	db, err := bolt.Open(filepath.Join(t.TempDir(), "db"), 0600)
 	if err != nil {
 		t.Fatalf("failed to open db: %v", err)
 	}

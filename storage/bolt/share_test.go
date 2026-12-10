@@ -1,31 +1,17 @@
 package bolt
 
 import (
-	"os"
+	"errors"
 	"sort"
 	"testing"
 
-	"github.com/asdine/storm/v3"
-
+	fberrors "github.com/filebrowser/filebrowser/v2/errors"
 	"github.com/filebrowser/filebrowser/v2/share"
 )
 
 func newTestShareBackend(t *testing.T) shareBackend {
 	t.Helper()
-
-	f, err := os.CreateTemp(t.TempDir(), "shares-*.db")
-	if err != nil {
-		t.Fatalf("failed to create temp db: %v", err)
-	}
-	_ = f.Close()
-
-	db, err := storm.Open(f.Name())
-	if err != nil {
-		t.Fatalf("failed to open db: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-
-	return shareBackend{db: db}
+	return shareBackend{db: newTestDB(t)}
 }
 
 func remainingHashes(t *testing.T, s shareBackend) []string {
@@ -127,9 +113,101 @@ func TestDeleteWithPathPrefixNoMatch(t *testing.T) {
 
 	s := newTestShareBackend(t)
 
-	// No links exist at all: the storm Prefix query returns ErrNotFound, which
-	// must be treated as a no-op rather than surfaced as an error.
+	// No links exist at all: this must be a no-op rather than an error.
 	if err := s.DeleteWithPathPrefix("/a", 1); err != nil {
 		t.Fatalf("DeleteWithPathPrefix on empty store returned error: %v", err)
+	}
+}
+
+func TestShareQueries(t *testing.T) {
+	t.Parallel()
+
+	s := newTestShareBackend(t)
+	links := []*share.Link{
+		{Hash: "h1", Path: "/shared", UserID: 1, Expire: 0, PasswordHash: "bcrypt-hash", Token: "tok"},
+		{Hash: "h2", Path: "/shared", UserID: 1, Expire: 123},
+		{Hash: "h3", Path: "/shared", UserID: 2, Expire: 0},
+		{Hash: "h4", Path: "/other", UserID: 1, Expire: 456},
+	}
+	for _, l := range links {
+		if err := s.Save(l); err != nil {
+			t.Fatalf("save %s: %v", l.Hash, err)
+		}
+	}
+
+	got, err := s.GetByHash("h1")
+	if err != nil {
+		t.Fatalf("GetByHash: %v", err)
+	}
+	if got.PasswordHash != "bcrypt-hash" || got.Token != "tok" {
+		t.Fatalf("secrets were not persisted: %+v", got)
+	}
+	if _, err := s.GetByHash("missing"); !errors.Is(err, fberrors.ErrNotExist) {
+		t.Errorf("GetByHash(missing) = %v, want ErrNotExist", err)
+	}
+
+	perm, err := s.GetPermanent("/shared", 1)
+	if err != nil {
+		t.Fatalf("GetPermanent: %v", err)
+	}
+	if perm.Hash != "h1" {
+		t.Errorf("GetPermanent hash = %q, want h1", perm.Hash)
+	}
+	if _, err := s.GetPermanent("/shared", 99); !errors.Is(err, fberrors.ErrNotExist) {
+		t.Errorf("GetPermanent(other user) = %v, want ErrNotExist", err)
+	}
+
+	for name, tc := range map[string]struct {
+		got  []*share.Link
+		want []string
+	}{
+		"Gets": {func() []*share.Link {
+			v, err := s.Gets("/shared", 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return v
+		}(), []string{"h1", "h2"}},
+		"FindByUserID": {func() []*share.Link {
+			v, err := s.FindByUserID(1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return v
+		}(), []string{"h1", "h2", "h4"}},
+	} {
+		hashes := make([]string, 0, len(tc.got))
+		for _, l := range tc.got {
+			hashes = append(hashes, l.Hash)
+		}
+		sort.Strings(hashes)
+		if len(hashes) != len(tc.want) {
+			t.Errorf("%s hashes = %v, want %v", name, hashes, tc.want)
+			continue
+		}
+		for i := range tc.want {
+			if hashes[i] != tc.want[i] {
+				t.Errorf("%s hashes = %v, want %v", name, hashes, tc.want)
+				break
+			}
+		}
+	}
+
+	if err := s.Delete("h2"); err != nil {
+		t.Fatalf("Delete: %v", err)
+	}
+	if _, err := s.GetByHash("h2"); !errors.Is(err, fberrors.ErrNotExist) {
+		t.Errorf("deleted hash still found: %v", err)
+	}
+	if err := s.Delete("missing"); err != nil {
+		t.Errorf("Delete(missing) = %v, want nil", err)
+	}
+}
+
+func TestAllEmptyIsNotExist(t *testing.T) {
+	t.Parallel()
+	s := newTestShareBackend(t)
+	if _, err := s.All(); !errors.Is(err, fberrors.ErrNotExist) {
+		t.Errorf("All on empty store = %v, want ErrNotExist", err)
 	}
 }

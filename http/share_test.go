@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/asdine/storm/v3"
 	"github.com/golang-jwt/jwt/v5"
 
 	"github.com/filebrowser/filebrowser/v2/settings"
@@ -31,7 +30,7 @@ func TestAdminShareGetsHandlerMatchesOwnerScope(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	db, err := storm.Open(filepath.Join(t.TempDir(), "db"))
+	db, err := bolt.Open(filepath.Join(t.TempDir(), "db"), 0600)
 	if err != nil {
 		t.Fatalf("failed to open db: %v", err)
 	}
@@ -135,7 +134,7 @@ func TestSharePostHandlerDoesNotLeakSecrets(t *testing.T) {
 		t.Errorf("expected hasPassword=true, got %v", resp["hasPassword"])
 	}
 
-	// The secrets must still be persisted server-side (storm uses the JSON codec,
+	// The secrets must still be persisted server-side (the storage JSON codec,
 	// so the storage struct's tags must keep emitting them).
 	stored, err := st.Share.GetByHash(resp["hash"].(string))
 	if err != nil {

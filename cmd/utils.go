@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/asdine/storm/v3"
 	"github.com/samber/lo"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -168,7 +167,7 @@ func withViperAndStore(fn func(cmd *cobra.Command, args []string, v *viper.Viper
 
 		log.Println("Using database: " + path)
 
-		db, err := storm.Open(path, storm.BoltOptions(databasePermissions, nil))
+		db, err := bolt.Open(path, databasePermissions)
 		if err != nil {
 			return err
 		}

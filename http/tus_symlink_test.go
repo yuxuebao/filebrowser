@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/asdine/storm/v3"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/spf13/afero"
 
@@ -37,7 +36,7 @@ func TestTusHandlersRejectSymlinkScopeEscape(t *testing.T) {
 
 	key := []byte("test-signing-key")
 
-	db, err := storm.Open(filepath.Join(t.TempDir(), "db"))
+	db, err := bolt.Open(filepath.Join(t.TempDir(), "db"), 0600)
 	if err != nil {
 		t.Fatalf("failed to open db: %v", err)
 	}

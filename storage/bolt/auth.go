@@ -1,7 +1,7 @@
 package bolt
 
 import (
-	"github.com/asdine/storm/v3"
+	bolt "go.etcd.io/bbolt"
 
 	"github.com/filebrowser/filebrowser/v2/auth"
 	fberrors "github.com/filebrowser/filebrowser/v2/errors"
@@ -9,7 +9,7 @@ import (
 )
 
 type authBackend struct {
-	db *storm.DB
+	db *bolt.DB
 }
 
 func (s authBackend) Get(t settings.AuthMethod) (auth.Auther, error) {
