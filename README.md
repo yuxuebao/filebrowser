@@ -14,7 +14,7 @@ File Browser provides a file managing interface within a specified directory and
 
 > [!WARNING]
 >
-> **Database format change on `develop`:** the storage layer now uses native bbolt buckets instead of the unmaintained `storm/v3` ORM. Databases written by upstream `v2.63.23` or the first fork release `v2.63.24` cannot be read by builds from `develop`. Upgrading requires a fresh database and re-creating users and share links; the files you serve are untouched. Read [Upgrading](docs/upgrading.md) before you update.
+> **Database format change since `v2.63.25`:** the storage layer uses native bbolt buckets instead of the unmaintained `storm/v3` ORM. Databases written by upstream `v2.63.23` or the first fork release `v2.63.24` cannot be read by `v2.63.25` and later. Upgrading requires a fresh database and re-creating users and share links; the files you serve are untouched. Read [Upgrading](docs/upgrading.md) before you update.
 
 ## Module path
 
@@ -24,12 +24,13 @@ The Go module path stays `github.com/filebrowser/filebrowser/v2` so existing imp
 
 | Version | Status | Notes |
 | ------- | ------ | ----- |
-| `develop` (next 2.63.x) | 🚧 Unreleased | Active development; includes the native bbolt database format and hardened CSP |
-| 2.63.24 (this fork) | ✅ Maintained | Current release; still uses the storm/v3 database format |
+| `develop` (next 2.63.x) | 🚧 Unreleased | Active development |
+| 2.63.25 (this fork) | ✅ Maintained | Current release; native bbolt database format, `net/http.ServeMux` routing, hardened CSP |
+| 2.63.24 | ⚠️ Legacy | First fork release; still uses the storm/v3 database format |
 | ≤ 2.63.23 (upstream) | ❌ Unsupported | Archived upstream; use this fork instead |
 | < 2.0 | ❌ Unsupported | — |
 
-Releases are tagged `v2.63.x` and built via GoReleaser from the `master` branch. Development happens on `develop`; see [CHANGELOG.md](CHANGELOG.md) for the release history. Because the database format changed after `v2.63.24`, read the [upgrade notes](docs/upgrading.md) when moving a `develop` build into service.
+Releases are tagged `v2.63.x` and built via GoReleaser from the `master` branch. `master` mirrors `develop` at release time, so a tagged build is exactly what passed CI on `develop`; see [CHANGELOG.md](CHANGELOG.md) for the release history. Because the database format changed after `v2.63.24`, read the [upgrade notes](docs/upgrading.md) when moving from `v2.63.24` or earlier.
 
 ## Security
 

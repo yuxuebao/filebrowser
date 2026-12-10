@@ -52,7 +52,7 @@ for the security implications of the relevant options.
 | `--baseURL`, `-b` | `""` | Base URL, required for sub-path deployments; `FB_BASEURL` is a deprecated env alias for `FB_BASE_URL` |
 
 > [!IMPORTANT]
-> The `develop` line uses a native bbolt database format. Databases created by
+> `v2.63.25` uses a native bbolt database format. Databases created by
 > `v2.63.24` or the archived upstream cannot be reused. See [Upgrading](upgrading.md).
 
 ### Command execution and file access

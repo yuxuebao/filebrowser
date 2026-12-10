@@ -2,9 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
-## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.63.24...develop)
+## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.63.25...develop)
 
-Work on `develop` since `v2.63.24`. This section will become the next `v2.63.x` release.
+Work on `develop` since `v2.63.25`. This section will become the next `v2.63.x` release.
+
+## [2.63.25](https://github.com/yuxuebao/filebrowser/compare/v2.63.24...v2.63.25) (2026-12-10)
+
+First release built from `master` after the storage and routing rewrites. `master`
+is now kept identical to `develop`; releases are cut from it with a `v2.63.x` tag.
 
 ### Breaking Changes
 

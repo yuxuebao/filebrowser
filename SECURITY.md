@@ -6,7 +6,8 @@ This is a community-maintained fork of the archived upstream File Browser projec
 
 | Version | Supported |
 | ------- | --------- |
-| 2.63.24 (this fork, current release) | ✅ |
+| 2.63.25 (this fork, current release) | ✅ |
+| 2.63.24 | ⚠️ superseded |
 | `develop` (next 2.63.x, unreleased) | 🚧 not for production |
 | ≤ v2.63.23 (archived upstream) | ❌ |
 | < 2.0 | ❌ |

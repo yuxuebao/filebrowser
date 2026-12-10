@@ -48,7 +48,7 @@ decodes as `0`, and tokens minted without an epoch claim are treated as epoch
 call, older tokens stop working.
 
 Databases created by upstream `v2.63.23` or by the `v2.63.24` fork release use
-the old `storm/v3` object layout and **cannot be opened** by `develop` builds,
+the old `storm/v3` object layout and **cannot be opened** by `v2.63.25` and later,
 which use native bbolt buckets. See [Upgrading](upgrading.md) for the
 fresh-database procedure; user records and their tokens are re-created from
 scratch as part of that process.
