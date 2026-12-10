@@ -133,102 +133,55 @@ banaction = iptables-allports
 banaction_allports = iptables-allports
 ```
 
-## GitHub Actions auto-deploy
+## Local one-click deploy to the GCE VM
 
-`[deploy-vm.yml](../.github/workflows/deploy-vm.yml)` deploys a static `linux/amd64` build to a GCE VM through the Identity-Aware Proxy (IAP) tunnel. The VM needs no public SSH port, no Go toolchain and no long-lived GCP credential in GitHub: Actions authenticates with GitHub OIDC through GCP Workload Identity Federation (WIF).
-
-**Triggers**
-
-| Event | Effect |
-| ----- | ------ |
-| `release: published` (`v*`) | deploys the released tag |
-| `workflow_dispatch` with `ref` | deploys any branch / tag / SHA, no release needed |
-
-GitHub only registers workflows from the default branch (`master` here), and a `release` event resolves the workflow at the tag's commit. The workflow, `scripts/vm-deploy.sh` and `deploy/filebrowser-dev.service` are therefore mirrored on both `develop` and `master`; keep the three files byte-identical when changing them. Documentation updates land on `develop` and reach `master` with the next release.
-
-The deploy job is skipped until the repository variables below are configured. `concurrency` prevents two deployments from overlapping; `id-token: write` is required for OIDC.
-
-### One-time GCP setup
-
-Run once with a user that can administer IAM on the project:
+Deployment is driven from a local machine, not from GitHub Actions. Run
+[`scripts/deploy-local.sh`](../scripts/deploy-local.sh) from anywhere:
 
 ```bash
-export PROJECT_ID=project-bd4896c9-df4f-4f16-bcd
-export PROJECT_NUM=309750886884
-export REPO=yuxuebao/filebrowser
-export POOL=github-actions
-export SA=fb-deploy
-
-gcloud services enable iamcredentials.googleapis.com --project="$PROJECT_ID"
-
-gcloud iam service-accounts create "$SA" \
-  --display-name="FileBrowser GitHub deploy" --project="$PROJECT_ID"
-
-gcloud iam workload-identity-pools create "$POOL" \
-  --location=global --project="$PROJECT_ID" --display-name="GitHub Actions"
-
-gcloud iam workload-identity-pools providers create-oidc github \
-  --location=global --project="$PROJECT_ID" \
-  --workload-identity-pool="$POOL" \
-  --issuer-uri="https://token.actions.githubusercontent.com" \
-  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
-  --attribute-condition="assertion.repository=='$REPO'"
-
-gcloud iam service-accounts add-iam-policy-binding \
-  "$SA@$PROJECT_ID.iam.gserviceaccount.com" \
-  --role=roles/iam.workloadIdentityUser \
-  --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUM/locations/global/workloadIdentityPools/$POOL/attribute.repository/$REPO" \
-  --project="$PROJECT_ID"
-
-# IAP tunnel access, plus metadata update so gcloud can inject a short-lived SSH key.
-gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-  --member="serviceAccount:$SA@$PROJECT_ID.iam.gserviceaccount.com" \
-  --role=roles/iap.tunnelResourceAccessor
-gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-  --member="serviceAccount:$SA@$PROJECT_ID.iam.gserviceaccount.com" \
-  --role=roles/compute.instanceAdmin.v1
-
-# gcloud compute scp/ssh injects an ephemeral SSH key into instance/project
-# metadata through the default compute SA, which also needs act-as permission.
-gcloud iam service-accounts add-iam-policy-binding \
-  "$PROJECT_NUM-compute@developer.gserviceaccount.com" \
-  --member="serviceAccount:$SA@$PROJECT_ID.iam.gserviceaccount.com" \
-  --role=roles/iam.serviceAccountUser \
-  --project="$PROJECT_ID"
+bash scripts/deploy-local.sh            # deploy latest origin/develop
+bash scripts/deploy-local.sh v2.63.24   # deploy a specific ref
 ```
 
-`attribute-condition` scopes the pool to this repository only. Do not use `roles/owner` or a service-account JSON key — WIF already limits the credential to this repo and this SA. Without `roles/iam.serviceAccountUser` on the default compute SA, `gcloud compute scp` fails with *"The user does not have access to service account"* while updating SSH metadata.
+Override the target with `GCP_PROJECT` / `GCP_ZONE` / `GCP_VM` environment
+variables. The script uses `gcloud compute scp/ssh --tunnel-through-iap`, so
+the VM needs no public SSH port and no long-lived GCP key on the machine.
 
-### One-time VM setup
+**What it does, in order**
 
-On the VM, create the deploy identity and give it passwordless sudo for the deployment steps. The old instance is left untouched as a rollback point:
+1. `git fetch`/`pull` the requested ref from `yuxuebao/filebrowser`.
+2. Build the frontend (`pnpm install --frozen-lockfile` + `vite build`) and
+   cross-compile a static `linux/amd64` binary with version/commit ldflags. It
+   asserts `public/index.html` is embedded, so the SPA routes never 404.
+3. Upload the binary and `scripts/deploy-vm-local.sh` over IAP.
+4. On the VM the remote script stops the old instances, migrates user files
+   from the previous `files/` directory, installs the new binary into
+   `/mnt/disks/data/filebrowser-app/{bin,files}`, creates a fresh bbolt
+   database with a random admin password, installs a systemd unit bound to
+   `127.0.0.1:8080`, points Caddy's `reverse_proxy` to `8080`, and performs
+   health checks (`/health`, `/`, JS asset, login API). Any failed check
+   restores the previous binary and Caddyfile.
+5. Prints the public URL and the generated initial admin password.
 
-```bash
-sudo useradd -m -s /bin/bash fbdeploy
-sudo usermod -aG google-sudoers fbdeploy
-sudo install -d -o filebrowser -g filebrowser -m 0750 \
-  /mnt/disks/data/fb-develop/bin /mnt/disks/data/fb-develop/files
-sudo cp -a /mnt/disks/data/filebrowser/files/. /mnt/disks/data/fb-develop/files/
-```
+**Data migration note**
 
-If the `filebrowser` user does not exist yet, create it first with `sudo useradd -r -s /usr/sbin/nologin filebrowser` and chown the two directories.
+The previous database was storm/v3 format; the new backend uses bbolt and
+cannot read it. Per project policy the old database is left untouched as a
+rollback point and a new one is created. User files are copied forward;
+accounts and shares must be re-created. The generated password is stored in
+`/mnt/disks/data/filebrowser-app/initial-password.txt` (mode 0600) and is
+kept on subsequent runs so re-deploying does not lock you out.
 
-### Repository variables
+**Rollback**
 
-```bash
-gh variable set GCP_WIF_PROVIDER -R yuxuebao/filebrowser \
-  --body "projects/309750886884/locations/global/workloadIdentityPools/github-actions/providers/github"
-gh variable set GCP_DEPLOY_SA -R yuxuebao/filebrowser \
-  --body "fb-deploy@project-bd4896c9-df4f-4f16-bcd.iam.gserviceaccount.com"
-```
+The remote script keeps `filebrowser.previous` next to the active binary and
+a timestamped `Caddyfile.bak-localdeploy-*` backup. To roll back manually:
+restore the previous binary, point `reverse_proxy` back to the old port, and
+restart `filebrowser.service`.
 
-No new secret is needed — the OIDC token is short-lived and issued by Actions. Adjust `GCP_PROJECT`, `GCP_ZONE`, `VM_NAME`, `VM_USER` and `REMOTE_DIR` in the workflow if your VM differs.
+**Removed configuration**
 
-### Deploy flow and rollback
-
-1. Resolve the ref, build the frontend (`pnpm install --frozen-lockfile && pnpm run build` in `frontend/`), then cross-compile `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build`, verify the ELF artifact and assert that `public/index.html` is embedded (`grep -aq`). The frontend step is mandatory: `frontend/assets.go` embeds `dist/*`, so building only the backend produces a binary whose non-API routes all return 404.
-2. Authenticate to GCP via WIF; `gcloud compute scp` uploads the binary, `scripts/vm-deploy.sh` and `deploy/filebrowser-dev.service` over IAP.
-3. The remote script keeps the running binary as `filebrowser.previous`, atomically moves the new one into place, installs the systemd unit if absent, restarts the service and polls `http://127.0.0.1:8081/health` for up to 30 s.
-4. On any failure (including a failed health check) the previous binary is restored and the service restarted. On success the deployed version is printed to the job log.
-
-The unit binds to `127.0.0.1:8081`, so the new instance runs side by side with the old one on `8080`. Switch the reverse proxy from `8080` to `8081` only after you have verified the new instance; to roll back, point the proxy back to `8080` and start the original `filebrowser.service`. The old database (storm format) and files are never touched by this workflow.
+The former GitHub Actions auto-deploy (`.github/workflows/deploy-vm.yml`),
+its `GCP_WIF_PROVIDER` / `GCP_DEPLOY_SA` repository variables, and the GCP
+Workload Identity Pool / provider, deploy service account and IAM bindings
+were removed. CI (`.github/workflows/ci.yaml`) and PR lint remain active.

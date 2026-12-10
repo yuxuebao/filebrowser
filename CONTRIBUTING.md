@@ -138,9 +138,14 @@ task release
 
 ## Continuous deployment
 
-Pushing a `v*` tag publishes the release; publishing it also deploys to the project VM via `.github/workflows/deploy-vm.yml`. `workflow_dispatch` deploys any chosen branch/tag/SHA without creating a release. Both paths cross-compile a static `linux/amd64` binary in Actions, copy it over the IAP tunnel, and run `scripts/vm-deploy.sh` on the host with automatic rollback on a failed health check.
-
-The workflow is a no-op until the repository variables `GCP_WIF_PROVIDER` and `GCP_DEPLOY_SA` are set. The one-time GCP/IAM setup, required permissions, VM bootstrap and rollback procedure are documented in [docs/deployment.md](docs/deployment.md#github-actions-auto-deploy).
+Pushing a `v*` tag publishes the release via GoReleaser. Deployment to the
+project VM is **local-only**: run `bash scripts/deploy-local.sh` (optionally
+with a ref). It pulls the requested ref, builds the frontend and a static
+`linux/amd64` binary, uploads over the IAP tunnel and runs
+`scripts/deploy-vm-local.sh` on the host with automatic rollback on a failed
+health check. There is no GitHub Actions deploy workflow and no WIF/OIDC
+credential in the repository; see
+[docs/deployment.md](docs/deployment.md#local-one-click-deploy-to-the-gce-vm).
 
 ## Repository bootstrap
 
