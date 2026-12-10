@@ -167,7 +167,7 @@ func (st usersBackend) Save(user *users.User) error {
 		// Only a collision on the unique Username field is an error.
 
 		// Username is unique across users.
-		if err := b.ForEach(func(k, v []byte) error {
+		if err := b.ForEach(func(_, v []byte) error {
 			var existing users.User
 			if err := json.Unmarshal(v, &existing); err != nil {
 				return err
