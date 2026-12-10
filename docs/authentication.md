@@ -48,7 +48,7 @@ The hook’s output controls user permissions, scope, locale, and other attribut
 
 > [!CAUTION]
 >
-> **Hook authentication executes an arbitrary command on the server and must be treated as equivalent to shell access**, with the same risk profile as the runner and hook executor described in [Security](../README.md#security). It is disabled by default by the global `--disable-exec=true` switch; enabling it (`--disable-exec=false`) or selecting `auth.method=hook` at startup turns that execution surface back on. Do not enable it on an untrusted or public-facing instance, and remember that a hook that shell-evaluates the submitted credentials is remote code execution (see the warning below).
+> **Hook authentication executes an arbitrary command on the server and must be treated as equivalent to shell access**, with the same risk profile as the runner and hook executor described in [Security](../README.md#security). It is disabled by default by the global `--disableExec=true` switch; enabling it (`--disableExec=false`) or selecting `auth.method=hook` at startup turns that execution surface back on. Do not enable it on an untrusted or public-facing instance, and remember that a hook that shell-evaluates the submitted credentials is remote code execution (see the warning below).
 
 > [!WARNING]
 >

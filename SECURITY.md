@@ -2,11 +2,12 @@
 
 ## Supported Versions
 
-This is a community-maintained fork of the archived upstream File Browser project. Security fixes are provided for the current `2.63.x` line of this fork.
+This is a community-maintained fork of the archived upstream File Browser project. Security fixes are provided for the current `2.63.x` line of this fork. Development happens on `develop`; use the latest tagged release for production.
 
 | Version | Supported |
 | ------- | --------- |
-| 2.63.x (this fork, ≥ 2.63.24) | ✅ |
+| 2.63.24 (this fork, current release) | ✅ |
+| `develop` (next 2.63.x, unreleased) | 🚧 not for production |
 | ≤ v2.63.23 (archived upstream) | ❌ |
 | < 2.0 | ❌ |
 

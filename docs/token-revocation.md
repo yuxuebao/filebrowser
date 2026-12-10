@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented on `develop` (first fork release: `v2.63.24`). Sessions are still
+Implemented since `v2.63.24`; hardening continued on `develop`. Sessions are still
 self-contained JWTs, but each user now carries a server-managed `TokenEpoch`.
 Every issued token includes the epoch at signing time; authentication rejects a
 token whose epoch no longer matches the user record.
@@ -42,9 +42,16 @@ revoke, or user deletion), so combining it with a short
 
 ## Migration
 
-No manual migration is required. Bolt decodes existing user records with
-`TokenEpoch = 0` and existing tokens remain valid until their `exp`. After a
-password change or a revoke call, older tokens stop working.
+The epoch itself needs no data rewrite: a user record with no `tokenEpoch`
+decodes as `0`, and tokens minted without an epoch claim are treated as epoch
+`0`, so they stay valid until their `exp`. After a password change or a revoke
+call, older tokens stop working.
+
+Databases created by upstream `v2.63.23` or by the `v2.63.24` fork release use
+the old `storm/v3` object layout and **cannot be opened** by `develop` builds,
+which use native bbolt buckets. See [Upgrading](upgrading.md) for the
+fresh-database procedure; user records and their tokens are re-created from
+scratch as part of that process.
 
 ## Alternatives considered
 

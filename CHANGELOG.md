@@ -2,6 +2,34 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.63.24...develop)
+
+Work on `develop` since `v2.63.24`. This section will become the next `v2.63.x` release.
+
+### Breaking Changes
+
+- **Database format:** the `storm/v3` ORM was replaced with native `go.etcd.io/bbolt` buckets (`config`, `users`, `shares`) and JSON values. Databases from `v2.63.24` or upstream are **not** readable — initialize a fresh database and re-create users and share links. See [docs/upgrading.md](docs/upgrading.md).
+
+### Features
+
+- Per-request CSP nonce covers inline scripts; blanket `script-src 'unsafe-inline'` was removed.
+- Runtime routing uses the standard library `net/http.ServeMux` with method/path patterns instead of the archived `gorilla/mux`.
+- Command execution is gated by a single `--disableExec` switch across the runner, hooks, and hook authentication, with a small child-process environment allowlist.
+
+### Bug Fixes
+
+- Replaced the abandoned `flynn/go-shlex` parser with a self-contained POSIX command splitter covered by fuzz tests.
+- Fixed stale share links left behind when several links expired together.
+- Fixed a stale-share regression when deleting a directory with a trailing slash (GHSA-pp88-jhwj-5qh5).
+- Preserved `tokenEpoch` on full user updates and rejected client attempts to set it.
+
+### Refactoring / Maintenance
+
+- Migrated 7 Vue Options API components to `<script setup lang="ts">` and removed the `$el.__vue__` coupling.
+- Tightened frontend types (removed broad `any` use), enabled stricter ESLint rules, and added an i18n key-parity check in CI.
+- Pinned `vue-toastification` to `2.0.0-rc.5` (the only Vue 3-compatible release).
+- Unified Go 1.26 / Node 24 toolchain versions across `go.mod`, CI and release workflows.
+
 ## [2.63.24](https://github.com/yuxuebao/filebrowser/compare/v2.63.23...v2.63.24) (2026-12-09)
 
 First release of the community-maintained fork, continuing from the archived

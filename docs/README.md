@@ -22,6 +22,10 @@ File Browser provides a file managing interface within a specified directory and
 - [Token revocation](token-revocation.md)
 - [Command Line Usage](cli/filebrowser.md)
 
+> [!IMPORTANT]
+>
+> Upgrading an existing instance? The `develop` line switched from `storm/v3` to a native bbolt database format, so `v2.63.24` databases cannot be reused. Follow [Upgrading](upgrading.md) before deploying a `develop` build.
+
 Project-level documents live in the repository root: [README](../README.md), [Building File Browser](../CONTRIBUTING.md), [Security Policy](../SECURITY.md), [Code of Conduct](../CODE-OF-CONDUCT.md), [Changelog](../CHANGELOG.md) and [License](../LICENSE).
 
 ## Features

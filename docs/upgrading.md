@@ -51,7 +51,7 @@ After the first login, re-create your users and share links. File paths themselv
 - **Storage format:** native bbolt buckets with JSON values; `storm/v3` is no longer a dependency. Admin IDs auto-increment and are never recycled; usernames stay unique across all users.
 - **Sessions:** every issued JWT carries a token epoch. Changing a password or calling `POST /api/users/{id}/revoke` bumps the epoch and invalidates all older tokens. See [token revocation](token-revocation.md).
 - **Expired share links:** purge logic removes all expired links on listing instead of skipping some or panicking.
-- **Command execution:** runner, hooks, and hook authentication all honor the single `--disable-exec` switch and use an environment allowlist. If you had re-enabled exec on upstream, re-check [command execution](command-execution.md) before turning it back on.
+- **Command execution:** runner, hooks, and hook authentication all honor the single `--disableExec` switch and use an environment allowlist. If you had re-enabled exec on upstream, re-check [command execution](command-execution.md) before turning it back on.
 
 ## Compatibility matrix
 

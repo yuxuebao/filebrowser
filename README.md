@@ -12,6 +12,10 @@ This is a community-maintained fork of [File Browser](https://github.com/filebro
 
 File Browser provides a file managing interface within a specified directory and it can be used to upload, delete, preview and edit your files. It is a **create-your-own-cloud**-kind of software: install it on a server, point it at a path, and access your files through a web interface.
 
+> [!WARNING]
+>
+> **Database format change on `develop`:** the storage layer now uses native bbolt buckets instead of the unmaintained `storm/v3` ORM. Databases written by upstream `v2.63.23` or the first fork release `v2.63.24` cannot be read by builds from `develop`. Upgrading requires a fresh database and re-creating users and share links; the files you serve are untouched. Read [Upgrading](docs/upgrading.md) before you update.
+
 ## Module path
 
 The Go module path stays `github.com/filebrowser/filebrowser/v2` so existing imports and downstream builds keep working. The authoritative source, issue tracker and releases for this maintained fork are at [yuxuebao/filebrowser](https://github.com/yuxuebao/filebrowser).
@@ -20,22 +24,25 @@ The Go module path stays `github.com/filebrowser/filebrowser/v2` so existing imp
 
 | Version | Status | Notes |
 | ------- | ------ | ----- |
-| 2.63.x (this fork) | ✅ Maintained | Bug fixes and security fixes are accepted |
+| `develop` (next 2.63.x) | 🚧 Unreleased | Active development; includes the native bbolt database format and hardened CSP |
+| 2.63.24 (this fork) | ✅ Maintained | Current release; still uses the storm/v3 database format |
 | ≤ 2.63.23 (upstream) | ❌ Unsupported | Archived upstream; use this fork instead |
 | < 2.0 | ❌ Unsupported | — |
 
-Releases are tagged `v2.63.x` and built via GoReleaser from the `master` branch. See [CHANGELOG.md](CHANGELOG.md) for the release history.
+Releases are tagged `v2.63.x` and built via GoReleaser from the `master` branch. Development happens on `develop`; see [CHANGELOG.md](CHANGELOG.md) for the release history. Because the database format changed after `v2.63.24`, read the [upgrade notes](docs/upgrading.md) when moving a `develop` build into service.
 
 ## Security
 
-Two known issue classes were inherited from upstream and remain present in this fork. They are tracked here so users can make informed deployment decisions:
+Two issue classes were inherited from upstream. They cannot be fully removed without a rewrite of the authentication and execution subsystems, so they are documented here with the mitigations this fork applies:
 
-- **Command execution, runner, hook authentication, and hooks.** The runner has a history of vulnerabilities across multiple published advisories and would need a full rewrite to be made safe. All command execution is **disabled by default** (`--disable-exec=true`), including hook authentication; enabling it with `--disable-exec=false` grants equivalent capabilities to shell access on the host. In this fork, all three paths share one command launcher and an environment allowlist, so server-side secrets are not handed to hook commands. Upstream background: [#5199](https://github.com/filebrowser/filebrowser/issues/5199).
+- **Command execution, runner, hook authentication, and hooks.** The runner has a history of vulnerabilities across multiple published advisories. All command execution is **disabled by default** (`--disableExec=true`), including hook authentication; enabling it with `--disableExec=false` grants capabilities equivalent to shell access on the host. In this fork all three paths share one command launcher, use a POSIX command parser with fuzz coverage instead of the abandoned `go-shlex`, and pass only a small environment allowlist to child processes, so server-side secrets are not handed to hook commands. Upstream background: [#5199](https://github.com/filebrowser/filebrowser/issues/5199). See [command execution](docs/command-execution.md).
 - **Session and JWT handling.** Sessions remain self-contained JWTs, but this fork adds a per-user token epoch: password changes and `POST /api/users/{id}/revoke` immediately invalidate all previously issued tokens for that user (see [token revocation](docs/token-revocation.md)). Per-token revocation is still unavailable, so a leaked token stays valid until the epoch is bumped or it expires; use a short `--tokenExpirationTime`. Upstream background: [#5216](https://github.com/filebrowser/filebrowser/issues/5216).
+
+Additional hardening on `develop`: routing moved from the archived `gorilla/mux` to the standard-library `net/http.ServeMux`, and a per-request CSP nonce now covers inline scripts (blanket `script-src 'unsafe-inline'` was removed).
 
 **Deployment guidance:**
 
-- Keep the command runner disabled unless you fully trust every user with the Execute permission.
+- Keep the command runner disabled (the default) unless you fully trust every user with the Execute permission.
 - Terminate TLS and (where practical) add an authentication layer at a reverse proxy; do not expose the app directly to the internet.
 - Run it unprivileged, inside a container, with only the directory you intend to serve mounted into it.
 - Use short JWT expiry (`--tokenExpirationTime`) where the workflow allows.

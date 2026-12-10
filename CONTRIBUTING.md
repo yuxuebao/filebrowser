@@ -17,6 +17,17 @@ git clone https://github.com/yuxuebao/filebrowser
 
 We use [Taskfile](https://taskfile.dev/) to manage the different processes (building, releasing, etc) automatically.
 
+### Toolchain versions
+
+CI and release builds pin the following versions; use the same ones locally to avoid drift:
+
+| Tool | Version |
+| ---- | ------- |
+| Go | 1.26.x (`go.mod` requires `go 1.26.0`) |
+| Node.js | 24.x |
+| pnpm | as declared by `packageManager` in `frontend/package.json` |
+| Task | any recent version (`go-task/setup-task@v2` in CI) |
+
 ## Build
 
 You can fully build the project in order to produce a binary by running:
@@ -72,6 +83,24 @@ go build
 # Run
 go run .
 ```
+
+### Tests and checks
+
+Run the same checks as CI before opening a pull request:
+
+```bash
+# Backend
+go vet ./...
+go test --race ./...
+
+# Frontend (from frontend/)
+pnpm run typecheck
+pnpm run lint
+pnpm run check:i18n
+pnpm run test:coverage
+```
+
+The frontend build (`pnpm run build`) chains typecheck, lint, tests and the Vite build. When editing locale files, keep all supported languages in sync — CI fails on missing or extra i18n keys.
 
 ## Documentation
 
