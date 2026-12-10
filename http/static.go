@@ -78,14 +78,16 @@ func handleWithStaticData(w http.ResponseWriter, _ *http.Request, d *data, fSys 
 		return http.StatusInternalServerError, err
 	}
 	// Override the router-wide baseline CSP with a nonce-based policy so every
-	// inline bootstrap/detection script and the loading style are allowed
-	// without the blanket 'unsafe-inline' scope. img/font/manifest sources cover
-	// blob previews, data: fonts in bundled CSS and the generated web manifest.
+	// inline bootstrap/detection script is allowed without the blanket
+	// 'unsafe-inline' scope. Styles deliberately keep 'unsafe-inline' and no
+	// nonce: a nonce in style-src makes browsers ignore 'unsafe-inline', which
+	// blocks the inline styles Vue/ace/video.js set at runtime. img/font/manifest
+	// sources cover blob previews, data: fonts and the generated web manifest.
 	w.Header().Set("Content-Security-Policy", fmt.Sprintf(
-		"default-src 'self'; script-src 'self' 'nonce-%s'; style-src 'self' 'nonce-%s' 'unsafe-inline'; "+
+		"default-src 'self'; script-src 'self' 'nonce-%s'; style-src 'self' 'unsafe-inline'; "+
 			"img-src 'self' data: blob:; font-src 'self' data:; manifest-src 'self' blob:; "+
 			"object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
-		nonce, nonce,
+		nonce,
 	))
 
 	auther, err := d.store.Auth.Get(d.settings.AuthMethod)

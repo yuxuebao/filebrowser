@@ -87,3 +87,50 @@ func TestRoutesUserIDPattern(t *testing.T) {
 		t.Fatal("user id route fell through to SPA index")
 	}
 }
+
+// TestRoutesResourcesRootTrailingSlash guards the root listing path. The SPA
+// requests "/api/resources/" (trailing slash) for the home directory; when only
+// "/api/resources" was registered the request fell through to the SPA index and
+// returned HTML, so the frontend could not parse it and showed the generic
+// "Something really went wrong" banner.
+func TestRoutesResourcesRootTrailingSlash(t *testing.T) {
+	h := newRouteTestHandler(t)
+
+	for _, path := range []string{"/api/resources", "/api/resources/"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if strings.Contains(rec.Body.String(), "window.FileBrowser") {
+			t.Fatalf("GET %s fell through to SPA index instead of the resources handler", path)
+		}
+	}
+}
+
+// TestIndexCSPAllowsRuntimeInlineStyles pins the style-src policy. A nonce in
+// style-src makes browsers ignore 'unsafe-inline', which blocks the inline
+// styles Vue, ace and video.js set at runtime.
+func TestIndexCSPAllowsRuntimeInlineStyles(t *testing.T) {
+	h := newRouteTestHandler(t)
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	csp := rec.Header().Get("Content-Security-Policy")
+	if csp == "" {
+		t.Fatal("missing Content-Security-Policy header")
+	}
+	if !strings.Contains(csp, "style-src 'self' 'unsafe-inline'") {
+		t.Fatalf("style-src must allow runtime inline styles without a nonce: %s", csp)
+	}
+	styleSeg := csp
+	if i := strings.Index(csp, "style-src"); i >= 0 {
+		styleSeg = csp[i:]
+		if j := strings.Index(styleSeg, ";"); j >= 0 {
+			styleSeg = styleSeg[:j]
+		}
+	}
+	if strings.Contains(styleSeg, "nonce-") {
+		t.Fatalf("style-src must not carry a nonce (it disables 'unsafe-inline'): %s", styleSeg)
+	}
+	if !strings.Contains(csp, "script-src 'self' 'nonce-") {
+		t.Fatalf("script-src must keep the per-request nonce: %s", csp)
+	}
+}

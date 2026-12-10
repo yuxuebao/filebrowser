@@ -61,7 +61,12 @@ func NewHandler(
 	r.Handle("GET /api/resources/recursive/", monkey(resourceGetRecursiveHandler, "/api/resources/recursive"))
 	// Also register bare prefixes: a request for the root ("/api/resources")
 	// has no trailing slash and must not fall through to the SPA index.
+	// The trailing-slash form is what the SPA actually sends for the root
+	// listing, so GET must be registered for the subtree as well - otherwise
+	// "/api/resources/" falls through to "/" and returns index.html, which the
+	// frontend fails to parse (the "Something really went wrong" banner).
 	r.Handle("GET /api/resources", monkey(resourceGetHandler, "/api/resources"))
+	r.Handle("GET /api/resources/", monkey(resourceGetHandler, "/api/resources"))
 	r.Handle("DELETE /api/resources/", monkey(resourceDeleteHandler(fileCache), "/api/resources"))
 	r.Handle("POST /api/resources/", monkey(resourcePostHandler(fileCache), "/api/resources"))
 	r.Handle("PUT /api/resources/", monkey(resourcePutHandler, "/api/resources"))

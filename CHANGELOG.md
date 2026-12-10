@@ -18,6 +18,8 @@ Work on `develop` since `v2.63.24`. This section will become the next `v2.63.x` 
 
 ### Bug Fixes
 
+- Registered `GET /api/resources/` so the root listing reaches the resources handler; previously the trailing-slash form fell through to the SPA index and returned HTML, which broke the file list ("Something really went wrong") and made new folders look like they failed.
+- Dropped the nonce from `style-src` so `'unsafe-inline'` stays effective; a nonce in that directive makes browsers ignore `'unsafe-inline'`, which blocked the inline styles Vue, ace and video.js apply at runtime.
 - Replaced the abandoned `flynn/go-shlex` parser with a self-contained POSIX command splitter covered by fuzz tests.
 - Fixed stale share links left behind when several links expired together.
 - Fixed a stale-share regression when deleting a directory with a trailing slash (GHSA-pp88-jhwj-5qh5).
