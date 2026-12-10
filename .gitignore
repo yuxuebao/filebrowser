@@ -41,7 +41,13 @@ default.nix
 Dockerfile.dev
 
 # Private deployment tooling and environment specifics (local only, never published)
-/scripts/
+# scripts/ 下只有文档同步检查脚本随仓库发布（CONTRIBUTING 与 .githooks/pre-push 依赖它）；
+# deploy-local.sh / deploy-release.sh 含 GCP 项目号、实例名与公网地址等主机信息，仅存本地。
+/scripts/*
+!/scripts/check-doc-sync.py
 /deploy/
+# 根目录下同名部署脚本同样不发布（防止复制到根目录后被误提交）
+/deploy-local.sh
+/deploy-release.sh
 __pycache__/
 *.pyc
