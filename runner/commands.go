@@ -16,10 +16,9 @@ package runner
 
 import (
 	"errors"
+	"fmt"
 	"runtime"
 	"unicode"
-
-	"github.com/flynn/go-shlex"
 )
 
 const (
@@ -57,26 +56,115 @@ func SplitCommandAndArgs(command string) (cmd string, args []string, err error) 
 	return
 }
 
-// parseUnixCommand parses a unix style command line and returns the
-// command and its arguments or an error
+// parseUnixCommand splits a POSIX-style command line into words using shell
+// quoting rules: whitespace separates words, single quotes preserve everything
+// literally, double quotes preserve whitespace (with backslash escaping only
+// for ", \, $, and `), and a backslash outside quotes escapes the next rune.
+// An unclosed quote is an error rather than being silently accepted.
+//
+// This replaces the archived github.com/flynn/go-shlex dependency with a small,
+// self-contained parser so hook command parsing has no abandoned third-party
+// code in its path.
 func parseUnixCommand(cmd string) ([]string, error) {
-	return shlex.Split(cmd)
+	var parts []string
+	var word []rune
+	var hasWord bool
+
+	runes := []rune(cmd)
+	flush := func() {
+		if hasWord {
+			parts = append(parts, string(word))
+			word = word[:0]
+			hasWord = false
+		}
+	}
+
+	for i := 0; i < len(runes); i++ {
+		ch := runes[i]
+		switch {
+		case unicode.IsSpace(ch):
+			flush()
+
+		case ch == '\'':
+			// Single quotes: everything until the next quote is literal.
+			hasWord = true
+			closed := false
+			for i++; i < len(runes); i++ {
+				if runes[i] == '\'' {
+					closed = true
+					break
+				}
+				word = append(word, runes[i])
+			}
+			if !closed {
+				return nil, fmt.Errorf("unclosed single quote in %q", cmd)
+			}
+
+		case ch == '"':
+			// Double quotes: whitespace is literal; backslash escapes only
+			// the characters that are special inside double quotes.
+			hasWord = true
+			closed := false
+			for i++; i < len(runes); i++ {
+				c := runes[i]
+				if c == '"' {
+					closed = true
+					break
+				}
+				if c == '\\' && i+1 < len(runes) {
+					next := runes[i+1]
+					switch next {
+					case '"', '\\', '$', '`':
+						word = append(word, next)
+						i++
+						continue
+					case '\n':
+						// Line continuation inside double quotes.
+						i++
+						continue
+					}
+				}
+				word = append(word, c)
+			}
+			if !closed {
+				return nil, fmt.Errorf("unclosed double quote in %q", cmd)
+			}
+
+		case ch == '\\':
+			// Outside quotes a backslash escapes any following rune.
+			hasWord = true
+			if i+1 >= len(runes) {
+				// Trailing backslash is a literal backslash (matches shlex).
+				word = append(word, '\\')
+				continue
+			}
+			i++
+			word = append(word, runes[i])
+
+		default:
+			hasWord = true
+			word = append(word, ch)
+		}
+	}
+	flush()
+
+	return parts, nil
 }
 
-// parseWindowsCommand parses windows command lines and
-// returns the command and the arguments as an array. It
-// should be able to parse commonly used command lines.
-// Only basic syntax is supported:
-//   - spaces in double quotes are not token delimiters
-//   - double quotes are escaped by either backspace or another double quote
-//   - except for the above case backspaces are path separators (not special)
+// parseWindowsCommand parses a Windows command line into an argument list,
+// following CommandLineToArgvW conventions for the common cases:
+//   - spaces inside double quotes are not token delimiters
+//   - a literal quote is written as "" (doubled) inside a quoted section
+//   - backslashes are path separators except when immediately before a quote
 //
-// Many sources point out that escaping quotes using backslash can be unsafe.
-// Use two double quotes when possible. (Source: http://stackoverflow.com/a/31413730/2616179 )
+// Escaping a quote with a backslash (\") is accepted for compatibility with
+// legacy hook strings, but the doubled-quote form ("") is the safe canonical
+// spelling and is what new configurations should use: backslash-escaping is
+// ambiguous at the end of a word and is a classic source of parser differentials.
 //
-// This function has to be used on Windows instead
-// of the shlex package because this function treats backslash
-// characters properly.
+// A POSIX shlex splitter cannot be used here because it treats backslashes as
+// escape characters everywhere, which would corrupt Windows paths such as
+// C:\Program Files\tool.exe.
 func parseWindowsCommand(cmd string) []string {
 	const backslash = '\\'
 	const quote = '"'

@@ -301,3 +301,76 @@ func ExampleSplitCommandAndArgs() {
 	// Windows: mkdir /P "C:\Program Files": mkdir [/P,C:\Program Files]
 	// Linux: mkdir -p /path/with\ space: mkdir [-p,/path/with space]
 }
+
+func TestParseUnixCommandUnclosedQuotes(t *testing.T) {
+	tests := []string{
+		`cmd "unclosed`,
+		`cmd 'unclosed`,
+		`"unclosed`,
+		`'unclosed`,
+	}
+	for _, input := range tests {
+		parts, err := parseUnixCommand(input)
+		if err == nil {
+			t.Errorf("input %q: expected error for unclosed quote, got %#v", input, parts)
+		}
+	}
+}
+
+func TestParseUnixCommandQuoteEdgeCases(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected []string
+	}{
+		// Empty quoted strings produce an explicit empty word.
+		{`cmd "" ''`, []string{`cmd`, ``, ``}},
+		// Adjacent quoted and unquoted segments concatenate into one word.
+		{`cmd "a"'b'c`, []string{`cmd`, `abc`}},
+		// Backslash only escapes shell-special chars inside double quotes.
+		{`cmd "\q"`, []string{`cmd`, `\q`}},
+		{`cmd "a\"b"`, []string{`cmd`, `a"b`}},
+		// Trailing backslash is a literal backslash.
+		{`cmd foo\`, []string{`cmd`, `foo\`}},
+		// Single quotes are fully literal, including backslashes and doubles.
+		{`cmd 'a"b\c'`, []string{`cmd`, `a"b\c`}},
+	}
+	for _, test := range tests {
+		actual, err := parseUnixCommand(test.input)
+		if err != nil {
+			t.Errorf("input %q: unexpected error: %v", test.input, err)
+			continue
+		}
+		if len(actual) != len(test.expected) {
+			t.Errorf("input %q: got %d words %#v, want %d", test.input, len(actual), actual, len(test.expected))
+			continue
+		}
+		for i := range actual {
+			if actual[i] != test.expected[i] {
+				t.Errorf("input %q word %d: got %q, want %q", test.input, i, actual[i], test.expected[i])
+			}
+		}
+	}
+}
+
+func TestParseWindowsCommandQuoteEscaping(t *testing.T) {
+	// Doubled quotes inside a quoted section yield one literal quote, and the
+	// surrounding spaces stay inside the same word.
+	doubled := parseWindowsCommand(`cmd "a ""quoted"" value"`)
+	if len(doubled) != 2 || doubled[1] != `a "quoted" value` {
+		t.Errorf("doubled quotes: got %#v", doubled)
+	}
+
+	// The legacy backslash form (\\") escapes a quote outside a quoted section:
+	// no quoting state is entered, so spaces remain token delimiters. This is
+	// exactly the ambiguity that makes doubled quotes the canonical form.
+	backslash := parseWindowsCommand(`cmd \"a quoted value\"`)
+	want := []string{`cmd`, `"a`, `quoted`, `value"`}
+	if len(backslash) != len(want) {
+		t.Fatalf("backslash quotes: got %#v, want %#v", backslash, want)
+	}
+	for i := range want {
+		if backslash[i] != want[i] {
+			t.Errorf("backslash quotes word %d: got %q, want %q", i, backslash[i], want[i])
+		}
+	}
+}
