@@ -1,5 +1,6 @@
 import type { RouteLocation } from "vue-router";
 import { createRouter, createWebHistory } from "vue-router";
+import { watch } from "vue";
 import Login from "@/views/Login.vue";
 import Layout from "@/views/Layout.vue";
 import Files from "@/views/Files.vue";
@@ -180,9 +181,27 @@ const router = createRouter({
   routes,
 });
 
+// applyTitle renders the tab title from the current locale. It has to be
+// re-run whenever the locale changes: setLocale() runs after the first
+// navigation (inside initAuth), so the title computed in beforeResolve would
+// otherwise keep the locale that was active before the user's preference was
+// loaded - the visible "language setting does not apply" symptom.
+const applyTitle = (to: RouteLocation) => {
+  const key = titles[to.name as keyof typeof titles];
+  if (!key) return;
+  document.title = i18n.global.t(key) + " - " + name;
+};
+
+// legacy:true makes .locale a plain string at the type level even though the
+// runtime value is a ref, so cast instead of relying on @ts-expect-error.
+const localeRef = i18n.global.locale as unknown as { value: string };
+watch(
+  () => localeRef.value,
+  () => applyTitle(router.currentRoute.value)
+);
+
 router.beforeResolve(async (to, from) => {
-  const title = i18n.global.t(titles[to.name as keyof typeof titles]);
-  document.title = title + " - " + name;
+  applyTitle(to);
 
   const authStore = useAuthStore();
 
@@ -193,6 +212,11 @@ router.beforeResolve(async (to, from) => {
     } catch (error) {
       console.error(error);
     }
+    // initAuth loads the user and applies their locale, so recompute the title:
+    // the one set above used the locale that was active before the user was
+    // loaded (usually the server default), and the locale watcher cannot fix it
+    // because currentRoute has no name yet during the very first navigation.
+    applyTitle(to);
   }
 
   if (to.path.endsWith("/login") && authStore.isLoggedIn) {
