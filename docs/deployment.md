@@ -153,14 +153,17 @@ the VM needs no public SSH port and no long-lived GCP key on the machine.
 2. Build the frontend (`pnpm install --frozen-lockfile` + `vite build`) and
    cross-compile a static `linux/amd64` binary with version/commit ldflags. It
    asserts `public/index.html` is embedded, so the SPA routes never 404.
-3. Upload the binary and `scripts/deploy-vm-local.sh` over IAP.
-4. On the VM the remote script stops the old instances, migrates user files
+3. Upload only the binary over IAP. The remote steps are piped to
+   `sudo bash -s` over stdin, so **no deploy script is ever written to the VM**.
+4. On the VM the piped script stops the old instances, migrates user files
    from the previous `files/` directory, installs the new binary into
    `/mnt/disks/data/filebrowser-app/{bin,files}`, creates a fresh bbolt
    database with a random admin password, installs a systemd unit bound to
    `127.0.0.1:8080`, points Caddy's `reverse_proxy` to `8080`, and performs
    health checks (`/health`, `/`, JS asset, login API). Any failed check
-   restores the previous binary and Caddyfile.
+   restores the previous binary and Caddyfile. The login probe feeds the
+   password through stdin and never writes a plaintext password/JWT file; the
+   uploaded binary and legacy `/tmp` probe files are removed at the end.
 5. Prints the public URL and the generated initial admin password.
 
 **Data migration note**

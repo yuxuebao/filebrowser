@@ -141,10 +141,11 @@ task release
 Pushing a `v*` tag publishes the release via GoReleaser. Deployment to the
 project VM is **local-only**: run `bash scripts/deploy-local.sh` (optionally
 with a ref). It pulls the requested ref, builds the frontend and a static
-`linux/amd64` binary, uploads over the IAP tunnel and runs
-`scripts/deploy-vm-local.sh` on the host with automatic rollback on a failed
-health check. There is no GitHub Actions deploy workflow and no WIF/OIDC
-credential in the repository; see
+`linux/amd64` binary, uploads it over the IAP tunnel and pipes the remote
+steps to `sudo bash -s` on the host — **no deploy script is stored on the VM**.
+The login check passes the password via stdin, so no plaintext password or JWT
+file is left behind. A failed health check rolls back automatically. There is
+no GitHub Actions deploy workflow and no WIF/OIDC credential in the repository; see
 [docs/deployment.md](docs/deployment.md#local-one-click-deploy-to-the-gce-vm).
 
 ## Repository bootstrap
