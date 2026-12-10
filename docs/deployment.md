@@ -187,9 +187,17 @@ gcloud projects add-iam-policy-binding "$PROJECT_ID" \
 gcloud projects add-iam-policy-binding "$PROJECT_ID" \
   --member="serviceAccount:$SA@$PROJECT_ID.iam.gserviceaccount.com" \
   --role=roles/compute.instanceAdmin.v1
+
+# gcloud compute scp/ssh injects an ephemeral SSH key into instance/project
+# metadata through the default compute SA, which also needs act-as permission.
+gcloud iam service-accounts add-iam-policy-binding \
+  "$PROJECT_NUM-compute@developer.gserviceaccount.com" \
+  --member="serviceAccount:$SA@$PROJECT_ID.iam.gserviceaccount.com" \
+  --role=roles/iam.serviceAccountUser \
+  --project="$PROJECT_ID"
 ```
 
-`attribute-condition` scopes the pool to this repository only. Do not use `roles/owner` or a service-account JSON key — WIF already limits the credential to this repo and this SA.
+`attribute-condition` scopes the pool to this repository only. Do not use `roles/owner` or a service-account JSON key — WIF already limits the credential to this repo and this SA. Without `roles/iam.serviceAccountUser` on the default compute SA, `gcloud compute scp` fails with *"The user does not have access to service account"* while updating SSH metadata.
 
 ### One-time VM setup
 
