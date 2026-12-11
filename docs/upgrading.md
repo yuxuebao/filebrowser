@@ -2,7 +2,7 @@
 
 This fork continues directly from the archived upstream `v2.63.23`.
 
-> **Database format change (this release):** the storage backend now uses a native bbolt layout (`config`, `users`, `shares` buckets with JSON values) instead of the storm/v3 object mapping. The on-disk format is **not** compatible with databases written by upstream or earlier fork builds. There is no in-place data migration: a fresh database must be initialized and users/share links recreated. See [Upgrading from storm-based builds](#upgrading-from-storm-based-builds) below.
+> **Database format change (this release):** the storage backend now uses a native bbolt layout (`config`, `users`, `shares` buckets with JSON values) instead of the storm/v3 object mapping. The on-disk format is **not** compatible with databases written by the archived upstream. There is no in-place data migration: a fresh database must be initialized and users/share links recreated. See [Upgrading from storm-based builds](#upgrading-from-storm-based-builds) below.
 
 ## Before you start
 
@@ -15,7 +15,7 @@ This fork continues directly from the archived upstream `v2.63.23`.
 2. **Record your current version.** `filebrowser version` prints the running version; note it so you can identify the exact previous build.
 3. **Review [SECURITY.md](../SECURITY.md)** and the [Security section](../README.md#security) of the README, especially if you currently allow command execution or expose the app publicly.
 
-## Upgrading from storm-based builds (upstream ≤ v2.63.23, or earlier fork builds)
+## Upgrading from storm-based builds (upstream ≤ v2.63.23)
 
 The fork no longer reads the storm/v3 object layout. Upgrading requires a fresh database:
 
