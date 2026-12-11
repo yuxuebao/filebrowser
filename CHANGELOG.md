@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file. See [commit
 
 Work on `develop` since `v2.64.1`. This section will become the next `2.64.x` release.
 
+### Bug Fixes
+
+- The `share` storage test assumed a fixed order from `FindByUserID`, but the in-memory backend iterates a Go map: it passed on Linux by chance and failed on the Windows CI matrix. The test now sorts both sides and compares the returned links as a set.
+
 ## [2.64.1](https://github.com/yuxuebao/filebrowser/compare/v2.63.23...v2.64.1) (2026-12-11)
 
 First release of the community-maintained fork, continuing from the archived
