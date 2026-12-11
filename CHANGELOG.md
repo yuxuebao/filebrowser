@@ -9,6 +9,7 @@ Work on `develop` since `v2.64.1`. This section will become the next `2.64.x` re
 ### Bug Fixes
 
 - The `share` storage test assumed a fixed order from `FindByUserID`, but the in-memory backend iterates a Go map: it passed on Linux by chance and failed on the Windows CI matrix. The test now sorts both sides and compares the returned links as a set.
+- Success and error toasts showed only the status icon with no message text. `vue-toastification` mounts its container in a standalone Vue app that never installs `vue-i18n`, so calling `useI18n()` in the custom toast component threw `NOT_INSTALLED` and aborted rendering. The component now reads the module-level i18n singleton instead, so the message renders and still follows the active language.
 
 ## [2.64.1](https://github.com/yuxuebao/filebrowser/compare/v2.63.23...v2.64.1) (2026-12-11)
 
