@@ -6,23 +6,21 @@ All notable changes to this project will be documented in this file. See [commit
 
 Work on `develop` since `v2.64.1`. This section will become the next `2.64.x` release.
 
-## [2.64.1](https://github.com/yuxuebao/filebrowser/compare/v2.63.25...v2.64.1) (2026-12-11)
+## [2.64.1](https://github.com/yuxuebao/filebrowser/compare/v2.63.23...v2.64.1) (2026-12-11)
 
-First `2.64.x` release. The `2.63.x` line is end of life: its releases have been
-withdrawn, and only `2.64.x` receives fixes.
+First release of the community-maintained fork, continuing from the archived
+upstream `v2.63.23`.
 
 ### Breaking Changes
 
-- The published `2.63.x` releases (`v2.63.24`, `v2.63.25`) are withdrawn and no longer maintained. Upgrade to `2.64.1`; databases written by `2.63.24` or earlier (`storm/v3` layout) still require a fresh database, see [Upgrading](docs/upgrading.md).
-
-### Refactoring / Maintenance
-
-- Migrated the last 11 Options API components (`ProgressBar`, `Sidebar`, `Info`, `Help`, `Replace`, `ShareDelete`, `DiscardEditorChanges`, `Commands`, `Rules`, `Languages`, `Permissions`) to `<script setup lang="ts">`. Frontend lint is now clean at `0 problems`, and both `vue/block-lang` and `@typescript-eslint/no-explicit-any` are enforced as **errors** instead of warnings.
-- Fixed two stale type declarations the migration surfaced: `ISettings.rules` was typed `string[]` although the server sends rule objects, and `ResourceBase` was missing the `resolution` field returned for images.
-- `Permissions` no longer renders with an undefined `perm` in the user form, and prompt buttons tolerate a missing `currentPrompt` callback.
+- **Database format:** the `storm/v3` ORM was replaced with native bbolt buckets (`config`, `users`, `shares`) and JSON values. Databases written by upstream `v2.63.23` are **not** readable — initialize a fresh database and re-create users and share links. See [Upgrading](docs/upgrading.md).
 
 ### Features
 
+- Per-user token epoch: password changes and `POST /api/users/{id}/revoke` invalidate all previously issued JWTs; a "Revoke sessions" action is available on the user settings page. See [token revocation](docs/token-revocation.md).
+- Per-request CSP nonce covers every inline script; blanket `script-src 'unsafe-inline'` was removed.
+- Runtime routing moved from the archived `gorilla/mux` to the standard-library `net/http.ServeMux` with method/path patterns.
+- Command execution across the runner, hooks and hook authentication is gated by a single `--disableExec` switch with a small child-process environment allowlist.
 - Only the active locale is downloaded. The 33 message files used to be bundled into one 851kB chunk on every first load; they are imported lazily now, and `vue-i18n` runs in composition mode so the locale can be applied once the router is ready.
 - Abandoned uploads no longer leave their partial file behind when `--redisCacheUrl` is set: each replica reclaims what it staged after asking Redis whether another replica is still writing. The reclamation runs through the uploading user's scoped filesystem, so it cannot follow a symlink out of scope.
 
@@ -34,68 +32,32 @@ withdrawn, and only `2.64.x` receives fixes.
 - A `.js` chunk that got no gzip sidecar returned `404`: the static handler opened `<path>.gz` unconditionally, while the build skips files below its compression threshold. Such chunks are served uncompressed instead.
 - `TestRawArchive` and `TestScopedFs` could not run on Windows (a backslash filename cannot be created there, and a `/` scope has to be expressed as a volume-relative path), which hid the two defects above from CI.
 - The first navigation rendered a raw title key (`sidebar.login - File Browser`) instead of the translated title: locale chunks load on demand, `applyTitle` ran before any message was registered, and `setLocale()` re-applying the locale that was already active did not fire the watcher. `applyTitle` now awaits `loadLocaleMessages()` before translating.
-
-### Performance
-
-- First load drops from ~495kB to ~184kB of gzipped bytes: the legacy bundle is gone (dist 44MB → 23MB, 1043 → 521 js files), locales load on demand, ace moved off the boot path, and stylesheets are served from a gzip sidecar like scripts already were.
-
-## [2.63.25](https://github.com/yuxuebao/filebrowser/compare/v2.63.24...v2.63.25) (2026-12-10)
-
-First release built from `master` after the storage and routing rewrites. `master`
-is now kept identical to `develop`; releases are cut from it with a `v2.63.x` tag.
-
-### Breaking Changes
-
-- **Database format:** the `storm/v3` ORM was replaced with native `go.etcd.io/bbolt` buckets (`config`, `users`, `shares`) and JSON values. Databases from `v2.63.24` or upstream are **not** readable — initialize a fresh database and re-create users and share links. See [docs/upgrading.md](docs/upgrading.md).
-
-### Features
-
-- Per-request CSP nonce covers inline scripts; blanket `script-src 'unsafe-inline'` was removed.
-- Runtime routing uses the standard library `net/http.ServeMux` with method/path patterns instead of the archived `gorilla/mux`.
-- Command execution is gated by a single `--disableExec` switch across the runner, hooks, and hook authentication, with a small child-process environment allowlist.
-
-### Bug Fixes
-
-- The browser tab title now follows the active locale: it was computed before the user's locale was loaded, so it kept the previous language after a language change or a hard reload (the page body was already translated, which made the setting look partially broken).
+- The browser tab title now follows the active locale instead of keeping the previous language after a change or hard reload.
 - Registered `GET /api/resources/` so the root listing reaches the resources handler; previously the trailing-slash form fell through to the SPA index and returned HTML, which broke the file list ("Something really went wrong") and made new folders look like they failed.
 - Dropped the nonce from `style-src` so `'unsafe-inline'` stays effective; a nonce in that directive makes browsers ignore `'unsafe-inline'`, which blocked the inline styles Vue, ace and video.js apply at runtime.
 - Replaced the abandoned `flynn/go-shlex` parser with a self-contained POSIX command splitter covered by fuzz tests.
-- Fixed stale share links left behind when several links expired together.
-- Fixed a stale-share regression when deleting a directory with a trailing slash (GHSA-pp88-jhwj-5qh5).
+- Expired share links are purged on listing instead of leaving stale links behind or panicking; also fixed a stale-share regression when deleting a directory with a trailing slash (GHSA-pp88-jhwj-5qh5).
 - Preserved `tokenEpoch` on full user updates and rejected client attempts to set it.
 - Fixed the blank page in production builds: the per-request CSP nonce is now applied to **every** `<script>`/`<style>` tag. Previously only the first tag got it, so under `script-src 'self' 'nonce-…'` the Vite-emitted detection script and the `crossorigin` module bundle were blocked and the SPA never mounted.
 
 ### Refactoring / Maintenance
 
-- Migrated 7 Vue Options API components to `<script setup lang="ts">` and removed the `$el.__vue__` coupling.
+- Migrated all Vue Options API components (`ProgressBar`, `Sidebar`, `Info`, `Help`, `Replace`, `ShareDelete`, `DiscardEditorChanges`, `Commands`, `Rules`, `Languages`, `Permissions` and seven earlier ones) to `<script setup lang="ts">` and removed the `$el.__vue__` coupling. Frontend lint is clean at `0 problems`, and both `vue/block-lang` and `@typescript-eslint/no-explicit-any` are enforced as **errors** instead of warnings.
+- Fixed stale type declarations: `ISettings.rules` was typed `string[]` although the server sends rule objects, and `ResourceBase` was missing the `resolution` field returned for images.
+- `Permissions` no longer renders with an undefined `perm` in the user form, and prompt buttons tolerate a missing `currentPrompt` callback.
 - Tightened frontend types (removed broad `any` use), enabled stricter ESLint rules, and added an i18n key-parity check in CI.
 - Pinned `vue-toastification` to `2.0.0-rc.5` (the only Vue 3-compatible release).
 - Unified Go 1.26 / Node 24 toolchain versions across `go.mod`, CI and release workflows.
 - Deployment tooling and host-specific notes are no longer published: `scripts/` and `deploy/` are gitignored, and the cloud-provider deployment section was removed from `docs/deployment.md`.
+- Replaced two tests that duplicated production logic with tests that exercise `scanFiles` and the real mobile stylesheet.
 
-## [2.63.24](https://github.com/yuxuebao/filebrowser/compare/v2.63.23...v2.63.24) (2026-12-09)
+### Performance
 
-First release of the community-maintained fork, continuing from the archived
-upstream `v2.63.23`.
-
-### Features
-
-- Per-user token epoch: password changes and `POST /api/users/{id}/revoke`
-  invalidate all previously issued JWTs. A "Revoke sessions" action is
-  available on the user settings page. See [token revocation](docs/token-revocation.md).
-
-### Bug Fixes
-
-- Purge all expired share links; previously several expiring at once could
-  leave stale links behind or panic the listing code.
-- Replace two tests that duplicated production logic with tests that exercise
-  `scanFiles` and the real mobile stylesheet.
+- First load drops from ~495kB to ~184kB of gzipped bytes: the legacy bundle is gone (dist 44MB → 23MB, 1043 → 521 js files), locales load on demand, ace moved off the boot path, and stylesheets are served from a gzip sidecar like scripts already were.
 
 ### Other
 
-- Take over maintenance under `yuxuebao/filebrowser`: docs, ownership, CI
-  release chain, dependency updates and two unmaintained Go dependencies
-  replaced with the standard library.
+- Take over maintenance under `yuxuebao/filebrowser`: docs, ownership, CI release chain, dependency updates and two unmaintained Go dependencies replaced with the standard library.
 - Run CI on `develop`; dependency PRs target `develop`.
 
 ## [2.63.23](https://github.com/filebrowser/filebrowser/compare/v2.63.22...v2.63.23) (2026-07-27)

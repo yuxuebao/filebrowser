@@ -2,13 +2,12 @@
 
 ## Supported Versions
 
-This is a community-maintained fork of the archived upstream File Browser project. Security fixes are provided for the current `2.64.x` line of this fork. Development happens on `develop`; use the latest tagged release for production. The `2.63.x` line is end of life and receives no fixes.
+This is a community-maintained fork of the archived upstream File Browser project. Security fixes are provided for the current `2.64.x` line of this fork. Development happens on `develop`; use the latest tagged release for production.
 
 | Version | Supported |
 | ------- | --------- |
 | 2.64.1 (this fork, current release) | ✅ |
 | `develop` (next 2.64.x, unreleased) | 🚧 not for production |
-| 2.63.x (2.63.24, 2.63.25) | ❌ end of life, releases withdrawn |
 | ≤ v2.63.23 (archived upstream) | ❌ |
 | < 2.0 | ❌ |
 
@@ -17,7 +16,7 @@ This is a community-maintained fork of the archived upstream File Browser projec
 The following two classes were inherited from upstream and are documented in [README.md](README.md#security). Reports covering them will be closed as duplicates:
 
 1. **Command execution / runner / hooks** — the runner has a long history of advisories and would need a full rewrite. It is disabled by default; enabling it is equivalent to granting shell access.
-2. **Session / JWT handling** — sessions are self-contained JWTs. Since `2.63.24` a per-user token epoch allows revoking all sessions on password change or via the revoke endpoint, but individual token revocation and server-side session state are still absent. See [token revocation](docs/token-revocation.md).
+2. **Session / JWT handling** — sessions are self-contained JWTs. `2.64.x` adds a per-user token epoch that allows revoking all sessions on password change or via the revoke endpoint, but individual token revocation and server-side session state are still absent. See [token revocation](docs/token-revocation.md).
 
 If you have a concrete, novel exploit against either class that materially changes the documented risk, report it privately with a clear explanation of why it is distinct.
 

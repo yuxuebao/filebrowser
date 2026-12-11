@@ -6,7 +6,7 @@
 
 [![Continuous Integration](https://github.com/yuxuebao/filebrowser/actions/workflows/ci.yaml/badge.svg)](https://github.com/yuxuebao/filebrowser/actions/workflows/ci.yaml)
 
-This is a community-maintained fork of [File Browser](https://github.com/filebrowser/filebrowser), which was archived by its original maintainers on 2026-09-01. This fork continues development from the last upstream snapshot (`v2.63.23`, commit `e8a388f8`); version numbers continued through the `v2.63.x` series and now move to `2.64.x`.
+This is a community-maintained fork of [File Browser](https://github.com/filebrowser/filebrowser), which was archived by its original maintainers on 2026-09-01. This fork continues development from the last upstream snapshot (`v2.63.23`, commit `e8a388f8`); the maintained release line is `2.64.x`.
 
 **`https://github.com/yuxuebao/filebrowser` is the authoritative source for this fork.** The Go module path remains `github.com/filebrowser/filebrowser/v2` for import compatibility with existing code; it does not point to a maintained upstream repository. Please file issues and submit pull requests here, not at the archived upstream project.
 
@@ -14,7 +14,7 @@ File Browser provides a file managing interface within a specified directory and
 
 > [!WARNING]
 >
-> **Database format change since `2.63.25`:** the storage layer uses native bbolt buckets instead of the unmaintained `storm/v3` ORM. Databases written by upstream `v2.63.23` or by `2.63.24` cannot be read by `2.63.25` and later. Upgrading requires a fresh database and re-creating users and share links; the files you serve are untouched. Read [Upgrading](docs/upgrading.md) before you update.
+> **Database format in `2.64.x`:** the storage layer uses native bbolt buckets instead of the unmaintained `storm/v3` ORM. Databases written by the archived upstream cannot be read by `2.64.x`. Upgrading requires a fresh database and re-creating users and share links; the files you serve are untouched. Read [Upgrading](docs/upgrading.md) before you update.
 
 ## Module path
 
@@ -26,11 +26,10 @@ The Go module path stays `github.com/filebrowser/filebrowser/v2` so existing imp
 | ------- | ------ | ----- |
 | `develop` (next 2.64.x) | 🚧 Unreleased | Active development |
 | 2.64.1 (this fork) | ✅ Maintained | Current release; native bbolt database format, `net/http.ServeMux` routing, hardened CSP, locale chunks loaded on demand |
-| 2.63.x (2.63.24, 2.63.25) | ❌ End of life | No longer maintained; those releases have been withdrawn from GitHub |
 | ≤ 2.63.23 (upstream) | ❌ Unsupported | Archived upstream; use this fork instead |
 | < 2.0 | ❌ Unsupported | — |
 
-Releases are tagged `v2.64.x` and built via GoReleaser from the `master` branch. `master` mirrors `develop` at release time, so a tagged build is exactly what passed CI on `develop`; see [CHANGELOG.md](CHANGELOG.md) for the release history. Because the database format changed after `2.63.24`, read the [upgrade notes](docs/upgrading.md) when moving from `2.63.24` or earlier.
+Releases are tagged `v2.64.x` and built via GoReleaser from the `master` branch. `master` mirrors `develop` at release time, so a tagged build is exactly what passed CI on `develop`; see [CHANGELOG.md](CHANGELOG.md) for the release history. Because this fork changed the database format, read the [upgrade notes](docs/upgrading.md) when moving from an upstream build.
 
 ## Security
 
