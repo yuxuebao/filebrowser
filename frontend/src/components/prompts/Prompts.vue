@@ -8,6 +8,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import type { Component } from "vue";
 import { storeToRefs } from "pinia";
 import { useLayoutStore } from "@/stores/layout";
 
@@ -34,7 +35,7 @@ const layoutStore = useLayoutStore();
 
 const { currentPromptName } = storeToRefs(layoutStore);
 
-const components = new Map<string, any>([
+const components = new Map<string, Component>([
   ["info", Info],
   ["help", Help],
   ["delete", Delete],

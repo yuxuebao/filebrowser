@@ -55,7 +55,7 @@
       {{ t("settings.lockPassword") }}
     </p>
 
-    <permissions v-model:perm="user.perm" />
+    <permissions v-if="user.perm" v-model:perm="user.perm" />
     <commands v-if="enableExec" v-model:commands="user.commands" />
 
     <div v-if="!isDefault">

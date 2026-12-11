@@ -40,10 +40,9 @@ interface DirEntry {
   url: string;
 }
 
-const props = withDefaults(
-  defineProps<{ exclude?: string[] }>(),
-  { exclude: () => [] }
-);
+const props = withDefaults(defineProps<{ exclude?: string[] }>(), {
+  exclude: () => [],
+});
 const emit = defineEmits<{
   (e: "update:selected", value: string | null): void;
 }>();

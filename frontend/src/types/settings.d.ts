@@ -6,7 +6,7 @@ interface ISettings {
   userHomeBasePath: string;
   defaults: SettingsDefaults;
   authMethod: string;
-  rules: string[];
+  rules: IRule[];
   branding: SettingsBranding;
   tus: SettingsTus;
   shell: string[];

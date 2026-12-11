@@ -71,9 +71,7 @@ const closeHovers = () => layoutStore.closeHovers();
 const submit = async () => {
   if (name.value === "" || name.value === oldName.value) return;
 
-  const oldLink = !isListing
-    ? req.url
-    : req.items[fileStore.selected[0]].url;
+  const oldLink = !isListing ? req.url : req.items[fileStore.selected[0]].url;
   const newLink =
     url.removeLastDir(oldLink) + "/" + encodeURIComponent(name.value);
 

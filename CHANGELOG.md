@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file. See [commit
 
 Work on `develop` since `v2.63.25`. This section will become the next `v2.63.x` release.
 
+### Refactoring / Maintenance
+
+- Migrated the last 11 Options API components (`ProgressBar`, `Sidebar`, `Info`, `Help`, `Replace`, `ShareDelete`, `DiscardEditorChanges`, `Commands`, `Rules`, `Languages`, `Permissions`) to `<script setup lang="ts">`. Frontend lint is now clean at `0 problems`, and both `vue/block-lang` and `@typescript-eslint/no-explicit-any` are enforced as **errors** instead of warnings.
+- Fixed two stale type declarations the migration surfaced: `ISettings.rules` was typed `string[]` although the server sends rule objects, and `ResourceBase` was missing the `resolution` field returned for images.
+- `Permissions` no longer renders with an undefined `perm` in the user form, and prompt buttons tolerate a missing `currentPrompt` callback.
+
 ### Features
 
 - Only the active locale is downloaded. The 33 message files used to be bundled into one 851kB chunk on every first load; they are imported lazily now, and `vue-i18n` runs in composition mode so the locale can be applied once the router is ready.

@@ -8,23 +8,16 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: "permissions",
-  props: ["commands"],
-  computed: {
-    raw: {
-      get() {
-        return this.commands.join(" ");
-      },
-      set(value) {
-        if (value !== "") {
-          this.$emit("update:commands", value.split(" "));
-        } else {
-          this.$emit("update:commands", []);
-        }
-      },
-    },
+<script setup lang="ts">
+import { computed } from "vue";
+
+const props = defineProps<{ commands?: string[] }>();
+const emit = defineEmits<{ "update:commands": [value: string[]] }>();
+
+const raw = computed({
+  get: () => props.commands?.join(" ") ?? "",
+  set: (value: string) => {
+    emit("update:commands", value !== "" ? value.split(" ") : []);
   },
-};
+});
 </script>

@@ -9,6 +9,13 @@ interface ResourceBase {
   isSymlink: boolean;
   type: ResourceType;
   url: string;
+  /** Only present for images; mirrors files.ImageResolution on the server. */
+  resolution?: ImageResolution;
+}
+
+interface ImageResolution {
+  width: number;
+  height: number;
 }
 
 interface Resource extends ResourceBase {
