@@ -125,7 +125,7 @@
     "wrongCredentials": "Ops! Dados incorretos.",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "You have been logged out due to inactivity.",
+      "inactivity": "Você foi desconectado por inatividade.",
       "passwordChanged": "Sua senha foi alterada. Entre novamente com a nova senha."
     }
   },

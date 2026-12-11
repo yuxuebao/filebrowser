@@ -125,7 +125,7 @@
     "wrongCredentials": "Usuari i/o contrasenya incorrectes",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "You have been logged out due to inactivity.",
+      "inactivity": "S'ha tancat la sessió per inactivitat.",
       "passwordChanged": "S'ha canviat la teva contrasenya. Torna a iniciar sessió amb la nova contrasenya."
     }
   },

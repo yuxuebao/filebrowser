@@ -125,7 +125,7 @@
     "wrongCredentials": "Credenziali errate",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "You have been logged out due to inactivity.",
+      "inactivity": "Sei stato disconnesso per inattività.",
       "passwordChanged": "La tua password è stata modificata. Accedi di nuovo con la nuova password."
     }
   },

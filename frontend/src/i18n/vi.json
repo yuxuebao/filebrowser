@@ -125,7 +125,7 @@
     "wrongCredentials": "Thông tin đăng nhập không đúng",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "You have been logged out due to inactivity.",
+      "inactivity": "Bạn đã bị đăng xuất do không hoạt động.",
       "passwordChanged": "Mật khẩu của bạn đã được thay đổi. Vui lòng đăng nhập lại với mật khẩu mới."
     }
   },

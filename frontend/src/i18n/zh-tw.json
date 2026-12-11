@@ -125,7 +125,7 @@
     "wrongCredentials": "帳號或密碼錯誤",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "You have been logged out due to inactivity.",
+      "inactivity": "因長時間未操作，系統已自動登出。",
       "passwordChanged": "密碼已變更，請使用新密碼重新登入。"
     }
   },

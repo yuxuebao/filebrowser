@@ -125,7 +125,7 @@
     "wrongCredentials": "Usuario y/o contraseña incorrectos",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "You have been logged out due to inactivity.",
+      "inactivity": "Se ha cerrado su sesión por inactividad.",
       "passwordChanged": "Tu contraseña ha cambiado. Inicia sesión de nuevo con la nueva contraseña."
     }
   },

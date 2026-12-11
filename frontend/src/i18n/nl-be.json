@@ -125,7 +125,7 @@
     "wrongCredentials": "Verkeerde inloggegevens",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "You have been logged out due to inactivity.",
+      "inactivity": "Je bent uitgelogd wegens inactiviteit.",
       "passwordChanged": "Je wachtwoord is gewijzigd. Log opnieuw in met het nieuwe wachtwoord."
     }
   },

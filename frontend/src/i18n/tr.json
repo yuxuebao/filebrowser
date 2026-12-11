@@ -125,7 +125,7 @@
     "wrongCredentials": "Yanlış hesap bilgileri",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "You have been logged out due to inactivity.",
+      "inactivity": "Hareketsizlik nedeniyle oturumunuz kapatıldı.",
       "passwordChanged": "Parolanız değiştirildi. Lütfen yeni parolanızla tekrar giriş yapın."
     }
   },
