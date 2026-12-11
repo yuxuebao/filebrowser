@@ -125,7 +125,8 @@
     "wrongCredentials": "사용자 이름 또는 비밀번호를 확인",
     "passwordTooShort": "비밀번호는 최소 {min}자 이상이어야 함",
     "logout_reasons": {
-      "inactivity": "활동이 없어 로그아웃 되었습니다."
+      "inactivity": "활동이 없어 로그아웃 되었습니다.",
+      "passwordChanged": "비밀번호가 변경되었습니다. 새 비밀번호로 다시 로그인해 주세요."
     }
   },
   "permanent": "영구",

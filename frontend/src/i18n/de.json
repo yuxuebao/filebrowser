@@ -125,7 +125,8 @@
     "wrongCredentials": "Falsche Anmeldedaten",
     "passwordTooShort": "Passwort muss mindestens {min} Zeichen lang sein",
     "logout_reasons": {
-      "inactivity": "Du wurdest wegen Inaktivität abgemeldet."
+      "inactivity": "Du wurdest wegen Inaktivität abgemeldet.",
+      "passwordChanged": "Ihr Passwort wurde geändert. Bitte melden Sie sich mit dem neuen Passwort erneut an."
     }
   },
   "permanent": "Permanent",

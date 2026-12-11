@@ -125,7 +125,8 @@
     "wrongCredentials": "بيانات دخول خاطئة",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "You have been logged out due to inactivity."
+      "inactivity": "You have been logged out due to inactivity.",
+      "passwordChanged": "تم تغيير كلمة المرور الخاصة بك. يرجى تسجيل الدخول مرة أخرى بكلمة المرور الجديدة."
     }
   },
   "permanent": "دائم",

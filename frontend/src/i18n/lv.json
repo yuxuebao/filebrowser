@@ -125,7 +125,8 @@
     "wrongCredentials": "Nepareizi akreditācijas dati",
     "passwordTooShort": "Parolei jābūt vismaz {min} rakstzīmju garai",
     "logout_reasons": {
-      "inactivity": "Jūs esat atteicies no sistēmas neaktivitātes dēļ."
+      "inactivity": "Jūs esat atteicies no sistēmas neaktivitātes dēļ.",
+      "passwordChanged": "Jūsu parole ir mainīta. Lūdzu, pierakstieties vēlreiz ar jauno paroli."
     }
   },
   "permanent": "Pastāvīgs",

@@ -125,7 +125,8 @@
     "wrongCredentials": "Fel inloggning",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "Du har blivit utloggad på grund av inaktivitet."
+      "inactivity": "Du har blivit utloggad på grund av inaktivitet.",
+      "passwordChanged": "Ditt lösenord har ändrats. Logga in igen med det nya lösenordet."
     }
   },
   "permanent": "Permanent",

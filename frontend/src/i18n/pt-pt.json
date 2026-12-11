@@ -125,7 +125,8 @@
     "wrongCredentials": "Credenciais erradas",
     "passwordTooShort": "A palavra-passe tem de ter pelo menos {min} caracteres",
     "logout_reasons": {
-      "inactivity": "Foi terminada a sessão por inactividade."
+      "inactivity": "Foi terminada a sessão por inactividade.",
+      "passwordChanged": "A sua palavra-passe foi alterada. Inicie sessão novamente com a nova palavra-passe."
     }
   },
   "permanent": "Permanente",

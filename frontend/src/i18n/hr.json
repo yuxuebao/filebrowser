@@ -125,7 +125,8 @@
     "wrongCredentials": "Neispravno korisničko ime/lozinka",
     "passwordTooShort": "Lozinka mora sadržavati minimalno {min} znakova",
     "logout_reasons": {
-      "inactivity": "Odjavljeni ste zbog neaktivnosti."
+      "inactivity": "Odjavljeni ste zbog neaktivnosti.",
+      "passwordChanged": "Vaša lozinka je promijenjena. Prijavite se ponovno s novom lozinkom."
     }
   },
   "permanent": "Trajan",

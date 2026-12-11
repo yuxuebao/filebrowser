@@ -125,7 +125,8 @@
     "wrongCredentials": "خطا در اعتبارسنجی",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "You have been logged out due to inactivity."
+      "inactivity": "You have been logged out due to inactivity.",
+      "passwordChanged": "رمز عبور شما تغییر کرده است. لطفاً با رمز عبور جدید دوباره وارد شوید."
     }
   },
   "permanent": "دائمی",

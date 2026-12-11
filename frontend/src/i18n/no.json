@@ -125,7 +125,8 @@
     "wrongCredentials": "Feil legitimasjon",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "Du har blitt logget ut på grunn av inaktivitet"
+      "inactivity": "Du har blitt logget ut på grunn av inaktivitet",
+      "passwordChanged": "Passordet ditt er endret. Logg inn igjen med det nye passordet."
     }
   },
   "permanent": "Permanent",

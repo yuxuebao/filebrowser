@@ -125,7 +125,8 @@
     "wrongCredentials": "Błędne dane logowania",
     "passwordTooShort": "Wymagana minimalna liczba znaków hasła: {min}",
     "logout_reasons": {
-      "inactivity": "Wylogowano z powodu braku aktywności."
+      "inactivity": "Wylogowano z powodu braku aktywności.",
+      "passwordChanged": "Twoje hasło zostało zmienione. Zaloguj się ponownie nowym hasłem."
     }
   },
   "permanent": "Permanentny",

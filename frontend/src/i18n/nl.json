@@ -125,7 +125,8 @@
     "wrongCredentials": "Inloggegevens zijn incorrect",
     "passwordTooShort": "Wachtwoord moet minstens {min} tekens bevatten",
     "logout_reasons": {
-      "inactivity": "U bent uitgelogd vanwege inactiviteit."
+      "inactivity": "U bent uitgelogd vanwege inactiviteit.",
+      "passwordChanged": "Je wachtwoord is gewijzigd. Log opnieuw in met het nieuwe wachtwoord."
     }
   },
   "permanent": "Permanent",

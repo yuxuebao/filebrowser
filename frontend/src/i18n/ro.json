@@ -125,7 +125,8 @@
     "wrongCredentials": "Informații greșite",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "You have been logged out due to inactivity."
+      "inactivity": "You have been logged out due to inactivity.",
+      "passwordChanged": "Parola ta a fost schimbată. Autentifică-te din nou cu parola nouă."
     }
   },
   "permanent": "Permanent",

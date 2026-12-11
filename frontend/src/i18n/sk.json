@@ -125,7 +125,8 @@
     "wrongCredentials": "Nesprávne prihlasovacie údaje",
     "passwordTooShort": "Password must be at least {min} characters",
     "logout_reasons": {
-      "inactivity": "Boli ste odhlásení z dôvodu nečinnosti."
+      "inactivity": "Boli ste odhlásení z dôvodu nečinnosti.",
+      "passwordChanged": "Vaše heslo bolo zmenené. Prihláste sa znovu s novým heslom."
     }
   },
   "permanent": "Trvalé",

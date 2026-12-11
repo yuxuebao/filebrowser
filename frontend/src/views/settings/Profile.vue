@@ -110,6 +110,7 @@ import Languages from "@/components/settings/Languages.vue";
 import { computed, inject, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { authMethod, noAuth } from "@/utils/constants";
+import { logout } from "@/utils/auth";
 
 const layoutStore = useLayoutStore();
 const authStore = useAuthStore();
@@ -177,8 +178,10 @@ const updatePassword = async (event: Event) => {
       password: password.value,
     };
     await api.update(data, ["password"], currentPassword.value);
-    authStore.updateUser(data);
-    $showSuccess(t("settings.passwordUpdated"));
+    // Changing the password bumps the user's token epoch, so the JWT held by
+    // this tab is already revoked. Log out immediately and land on the login
+    // page instead of letting every subsequent request fail with 401.
+    logout("passwordChanged");
   } catch (e) {
     $showError(e);
   } finally {
