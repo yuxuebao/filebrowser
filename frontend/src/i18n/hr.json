@@ -264,7 +264,7 @@
     "shareManagement": "Upravljanje Dijeljenjem",
     "shareDeleted": "Podjela izbrisana!",
     "singleClick": "Koristi jednostruke klikove za otvaranje datoteka i mapa",
-    "sunsetBody": "This project is a community-maintained fork of the archived upstream File Browser. Security and bug fixes are accepted for the 2.63.x line. Keep the command runner disabled and do not expose this instance directly to the internet without authentication in front of it.",
+    "sunsetBody": "This project is a community-maintained fork of the archived upstream File Browser. Security and bug fixes are accepted for the 2.64.x line. Keep the command runner disabled and do not expose this instance directly to the internet without authentication in front of it.",
     "sunsetLink": "Read the fork's security policy and hardening guidance",
     "sunsetTitle": "File Browser (maintenance fork)",
     "themes": {

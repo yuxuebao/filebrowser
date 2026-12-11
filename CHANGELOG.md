@@ -2,9 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
-## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.63.25...develop)
+## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.64.1...develop)
 
-Work on `develop` since `v2.63.25`. This section will become the next `v2.63.x` release.
+Work on `develop` since `v2.64.1`. This section will become the next `2.64.x` release.
+
+## [2.64.1](https://github.com/yuxuebao/filebrowser/compare/v2.63.25...v2.64.1) (2026-12-11)
+
+First `2.64.x` release. The `2.63.x` line is end of life: its releases have been
+withdrawn, and only `2.64.x` receives fixes.
+
+### Breaking Changes
+
+- The published `2.63.x` releases (`v2.63.24`, `v2.63.25`) are withdrawn and no longer maintained. Upgrade to `2.64.1`; databases written by `2.63.24` or earlier (`storm/v3` layout) still require a fresh database, see [Upgrading](docs/upgrading.md).
 
 ### Refactoring / Maintenance
 

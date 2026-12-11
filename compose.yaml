@@ -2,7 +2,7 @@ services:
   filebrowser:
     container_name: filebrowser
     # Pin to a released version; avoid a floating "latest" so you know what runs.
-    image: yuxuebao/filebrowser:v2.63.25
+    image: yuxuebao/filebrowser:v2.64.1
     networks:
       - filebrowser
     ports:

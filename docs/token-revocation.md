@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented since `v2.63.24`; hardening continued on `develop`. Sessions are still
+Implemented since `2.63.24`; hardening continued on `develop` and shipped in `2.64.1`. Sessions are still
 self-contained JWTs, but each user now carries a server-managed `TokenEpoch`.
 Every issued token includes the epoch at signing time; authentication rejects a
 token whose epoch no longer matches the user record.
@@ -47,8 +47,8 @@ decodes as `0`, and tokens minted without an epoch claim are treated as epoch
 `0`, so they stay valid until their `exp`. After a password change or a revoke
 call, older tokens stop working.
 
-Databases created by upstream `v2.63.23` or by the `v2.63.24` fork release use
-the old `storm/v3` object layout and **cannot be opened** by `v2.63.25` and later,
+Databases created by upstream `v2.63.23` or by the `2.63.24` fork release use
+the old `storm/v3` object layout and **cannot be opened** by `2.63.25` and later,
 which use native bbolt buckets. See [Upgrading](upgrading.md) for the
 fresh-database procedure; user records and their tokens are re-created from
 scratch as part of that process.

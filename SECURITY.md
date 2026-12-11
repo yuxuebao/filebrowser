@@ -2,13 +2,13 @@
 
 ## Supported Versions
 
-This is a community-maintained fork of the archived upstream File Browser project. Security fixes are provided for the current `2.63.x` line of this fork. Development happens on `develop`; use the latest tagged release for production.
+This is a community-maintained fork of the archived upstream File Browser project. Security fixes are provided for the current `2.64.x` line of this fork. Development happens on `develop`; use the latest tagged release for production. The `2.63.x` line is end of life and receives no fixes.
 
 | Version | Supported |
 | ------- | --------- |
-| 2.63.25 (this fork, current release) | ✅ |
-| 2.63.24 | ⚠️ superseded |
-| `develop` (next 2.63.x, unreleased) | 🚧 not for production |
+| 2.64.1 (this fork, current release) | ✅ |
+| `develop` (next 2.64.x, unreleased) | 🚧 not for production |
+| 2.63.x (2.63.24, 2.63.25) | ❌ end of life, releases withdrawn |
 | ≤ v2.63.23 (archived upstream) | ❌ |
 | < 2.0 | ❌ |
 
@@ -46,4 +46,4 @@ Report privately via the [Security](https://github.com/yuxuebao/filebrowser/secu
 - Steps to reproduce
 - Recommended remediation, if any
 
-You should receive an acknowledgement within a few days. Confirmed defects will be fixed in a subsequent `v2.63.x` release and disclosed through a GitHub security advisory on this repository.
+You should receive an acknowledgement within a few days. Confirmed defects will be fixed in a subsequent `2.64.x` release and disclosed through a GitHub security advisory on this repository.

@@ -15,6 +15,15 @@ This fork continues directly from the archived upstream `v2.63.23`.
 2. **Record your current version.** `filebrowser version` prints the running version; note it so you can identify the exact previous build.
 3. **Review [SECURITY.md](../SECURITY.md)** and the [Security section](../README.md#security) of the README, especially if you currently allow command execution or expose the app publicly.
 
+## Upgrading from 2.63.25 to 2.64.1
+
+`2.64.1` keeps the native bbolt layout introduced in `2.63.25`, so this is an
+in-place upgrade: stop the service, replace the binary (or the image tag), start
+it again. Settings, users and share links carry over unchanged.
+
+The `2.63.x` releases (`2.63.24`, `2.63.25`) have been withdrawn and are no
+longer maintained, so `2.64.1` is the supported target for every older build.
+
 ## Upgrading from storm-based builds (upstream ≤ v2.63.23, or earlier fork builds)
 
 The fork no longer reads the storm/v3 object layout. Upgrading requires a fresh database:
@@ -55,10 +64,11 @@ After the first login, re-create your users and share links. File paths themselv
 
 ## Compatibility matrix
 
-| From \ To | fork (native bbolt) | upstream ≤ v2.63.23 / earlier fork |
-|-----------|---------------------|--------------------------------------|
-| fork (native bbolt) | ✅ in-place | ❌ old binaries cannot read the new format |
-| upstream ≤ v2.63.23 / earlier fork | ⚠️ fresh database + re-create users/shares | ✅ in-place |
+| From \ To | 2.64.x (native bbolt) | 2.63.25 (native bbolt) | upstream ≤ v2.63.23 / 2.63.24 (storm) |
+|-----------|------------------------|-------------------------|-----------------------------------------|
+| 2.64.x (native bbolt) | ✅ in-place | ⚠️ rollback only | ❌ old binaries cannot read the new format |
+| 2.63.25 (native bbolt) | ✅ in-place | ✅ in-place | ❌ |
+| upstream ≤ v2.63.23 / 2.63.24 (storm) | ⚠️ fresh database + re-create users/shares | ⚠️ fresh database | ✅ in-place |
 
 Database schema version is `2` in both layouts, but the key/value encoding differs. Files on disk are portable; the metadata database is not.
 

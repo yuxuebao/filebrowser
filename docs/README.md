@@ -25,7 +25,7 @@ File Browser provides a file managing interface within a specified directory and
 
 > [!IMPORTANT]
 >
-> Upgrading an existing instance? `v2.63.25` switched from `storm/v3` to a native bbolt database format, so `v2.63.24` databases cannot be reused. Follow [Upgrading](upgrading.md) before deploying `v2.63.25` or later.
+> Upgrading an existing instance? `2.63.25` switched from `storm/v3` to a native bbolt database format, so `2.63.24` databases cannot be reused. Follow [Upgrading](upgrading.md) before deploying `2.64.1` or later.
 
 Project-level documents live in the repository root: [README](../README.md), [Building File Browser](../CONTRIBUTING.md), [Security Policy](../SECURITY.md), [Code of Conduct](../CODE-OF-CONDUCT.md), [Changelog](../CHANGELOG.md) and [License](../LICENSE).
 

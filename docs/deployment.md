@@ -2,6 +2,8 @@
 
 The repository ships a [`compose.yaml`](../compose.yaml) example that includes an optional Redis cache for user sessions. It requires a password supplied from the environment — there is deliberately no default:
 
+Pin the image tag to the release you actually run (for example `yuxuebao/filebrowser:v2.64.1`); `latest` moves and cannot be verified. The `2.63.x` tags are withdrawn and unsupported.
+
 ```sh
 cp .env.example .env
 # edit .env and set FILEBROWSER_REDIS_PASSWORD to a long random value

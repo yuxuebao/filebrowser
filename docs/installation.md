@@ -8,14 +8,14 @@ The recommended way to install this fork is to download a prebuilt binary from i
 
 > [!NOTE]
 >
-> This fork does **not** publish a Homebrew tap, and the upstream `get.sh` / `get.ps1` installers fetch the archived upstream project — they will not install this fork. Always download from `github.com/yuxuebao/filebrowser/releases`. Pin a specific version (for example `v2.63.25`) rather than using a moving `latest` alias so you can verify what you run.
+> This fork does **not** publish a Homebrew tap, and the upstream `get.sh` / `get.ps1` installers fetch the archived upstream project — they will not install this fork. Always download from `github.com/yuxuebao/filebrowser/releases`. Pin a specific version (for example `v2.64.1`) rather than using a moving `latest` alias so you can verify what you run.
 
 Pick the asset matching your OS and architecture from the releases page, then unpack the `filebrowser` binary and put it on your `PATH`.
 
 ### Unix (Linux / macOS)
 
 ```sh
-VERSION=v2.63.25
+VERSION=v2.64.1
 OS=linux          # or darwin
 ARCH=amd64        # or arm64, armv7, ...
 curl -fsSLO "https://github.com/yuxuebao/filebrowser/releases/download/${VERSION}/${OS}-${ARCH}-filebrowser.tar.gz"
@@ -27,7 +27,7 @@ filebrowser -r /path/to/your/files
 ### Windows (PowerShell)
 
 ```powershell
-$version = "v2.63.25"
+$version = "v2.64.1"
 $asset = "windows-amd64-filebrowser.zip" # or windows-arm64-filebrowser.zip
 Invoke-WebRequest "https://github.com/yuxuebao/filebrowser/releases/download/$version/$asset" -OutFile $asset
 Expand-Archive $asset -DestinationPath .
