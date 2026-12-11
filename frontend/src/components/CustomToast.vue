@@ -8,17 +8,21 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "vue-i18n";
+import { computed } from "vue";
+import i18n from "@/i18n";
 import { repoURL } from "@/utils/constants";
-
-const { t } = useI18n();
 
 defineProps<{
   message: string;
   isReport?: boolean;
 }>();
 
-const reportText = t("buttons.reportIssue");
+// vue-toastification mounts its container as a standalone Vue app that never
+// installs i18n, so useI18n() throws NOT_INSTALLED here and the whole custom
+// toast body fails to render — only the library's own icon survives. Read the
+// module-level singleton instead: it works outside the app's provide chain and
+// stays reactive when the language changes.
+const reportText = computed(() => i18n.global.t("buttons.reportIssue"));
 
 const clicked = () => {
   window.open(`${repoURL}/issues/new/choose`);
