@@ -42,19 +42,19 @@
     "update": "更新",
     "upload": "上傳",
     "openFile": "開啟檔案",
-    "openDirect": "View raw",
+    "openDirect": "檢視原始檔",
     "discardChanges": "放棄變更",
-    "stopSearch": "Stop searching",
-    "saveChanges": "Save changes",
-    "editAsText": "Edit as Text",
-    "increaseFontSize": "Increase font size",
-    "decreaseFontSize": "Decrease font size",
-    "overrideAll": "Replace all files in destination folder",
-    "skipAll": "Skip all conflicting files",
-    "renameAll": "Rename all files (create a copy)",
-    "singleDecision": "Decide for each conflicting file",
-    "resumeTransfer": "Resume previous transfer",
-    "resumeTransferTooltip": "Skip all conflicting files, except the ones that are smaller on the server as we suppose that their transfert has been interrupted."
+    "stopSearch": "停止搜尋",
+    "saveChanges": "儲存變更",
+    "editAsText": "以文字編輯",
+    "increaseFontSize": "放大字級",
+    "decreaseFontSize": "縮小字級",
+    "overrideAll": "取代目的地資料夾中的所有檔案",
+    "skipAll": "略過所有衝突檔案",
+    "renameAll": "重新命名所有檔案（建立副本）",
+    "singleDecision": "逐一決定每個衝突檔案",
+    "resumeTransfer": "繼續先前的傳輸",
+    "resumeTransferTooltip": "略過所有衝突檔案，但伺服器上較小的檔案除外——我們假設這些檔案的傳輸曾經中斷。"
   },
   "download": {
     "downloadFile": "下載檔案",
@@ -87,16 +87,16 @@
     "sortByName": "按名稱排序",
     "sortBySize": "按大小排序",
     "noPreview": "此檔案無法預覽。",
-    "csvTooLarge": "CSV file is too large for preview (>5MB). Please download to view.",
-    "csvLoadFailed": "Failed to load CSV file.",
-    "showingRows": "Showing {count} row(s)",
-    "columnSeparator": "Column Separator",
+    "csvTooLarge": "CSV 檔案過大，無法預覽（>5MB）。請下載後檢視。",
+    "csvLoadFailed": "載入 CSV 檔案失敗。",
+    "showingRows": "顯示 {count} 列",
+    "columnSeparator": "欄位分隔符",
     "csvSeparators": {
-      "comma": "Comma (,)",
-      "semicolon": "Semicolon (;)",
-      "both": "Both (,) and (;)"
+      "comma": "逗號 (,)",
+      "semicolon": "分號 (;)",
+      "both": "逗號 (,) 與分號 (;)"
     },
-    "fileEncoding": "File Encoding"
+    "fileEncoding": "檔案編碼"
   },
   "help": {
     "click": "選擇檔案或目錄",
@@ -123,7 +123,7 @@
     "username": "帳號",
     "usernameTaken": "用戶名已存在",
     "wrongCredentials": "帳號或密碼錯誤",
-    "passwordTooShort": "Password must be at least {min} characters",
+    "passwordTooShort": "密碼至少需要 {min} 個字元",
     "logout_reasons": {
       "inactivity": "因長時間未操作，系統已自動登出。",
       "passwordChanged": "密碼已變更，請使用新密碼重新登入。"
@@ -169,18 +169,18 @@
     "optionalPassword": "密碼（選填，不填即無密碼）",
     "resolution": "解析度",
     "discardEditorChanges": "你確定要放棄所做的變更嗎?",
-    "replaceOrSkip": "Replace or skip files",
-    "resolveConflict": "Which files do you want to keep?",
-    "singleConflictResolve": "If you select both versions, a number will be added to the name of the copied file.",
-    "fastConflictResolve": "The destination folder there are {count} files with same name.",
-    "uploadingFiles": "Uploading files",
-    "filesInOrigin": "Files in origin",
-    "filesInDest": "Files in destination",
-    "override": "Overwrite",
-    "skip": "Skip",
-    "forbiddenError": "Forbidden Error",
-    "currentPassword": "Your password",
-    "currentPasswordMessage": "Enter your password to validate this action."
+    "replaceOrSkip": "取代或略過檔案",
+    "resolveConflict": "您要保留哪些檔案？",
+    "singleConflictResolve": "若同時選取兩個版本，系統會在複製檔案的名稱後加上數字。",
+    "fastConflictResolve": "目的地資料夾中有 {count} 個同名檔案。",
+    "uploadingFiles": "正在上傳檔案",
+    "filesInOrigin": "來源檔案",
+    "filesInDest": "目的地檔案",
+    "override": "覆寫",
+    "skip": "略過",
+    "forbiddenError": "禁止存取錯誤",
+    "currentPassword": "您的密碼",
+    "currentPasswordMessage": "請輸入密碼以確認此操作。"
   },
   "search": {
     "images": "影像",
@@ -193,7 +193,7 @@
     "video": "影片"
   },
   "settings": {
-    "aceEditorTheme": "Ace editor theme",
+    "aceEditorTheme": "Ace 編輯器主題",
     "admin": "管理員",
     "administrator": "管理員",
     "allowCommands": "執行命令",
@@ -201,14 +201,14 @@
     "allowNew": "建立新檔案和目錄",
     "allowPublish": "發佈新的貼文與頁面",
     "allowSignup": "允許使用者註冊",
-    "hideLoginButton": "Hide the login button from public pages",
+    "hideLoginButton": "在公開頁面隱藏登入按鈕",
     "avoidChanges": "（留空以避免更改）",
     "branding": "品牌",
     "brandingDirectoryPath": "品牌資訊資料夾路徑",
     "brandingHelp": "您可以通過改變例項名稱，更換Logo，加入自定義樣式，甚至禁用到Github的外部連結來自定義File Browser的外觀和給人的感覺。\n想獲得更多資訊，請檢視 {0} 。",
     "changePassword": "更改密碼",
     "commandRunner": "命令執行器",
-    "commandRunnerHelp": "在這裡你可以設定在下面的事件中執行的命令。每行必須寫一條命令。可以在命令中使用環境變數 {0} 和 {1}。關於此功能和可用環境變數的更多資訊，請閱讀{2}.",
+    "commandRunnerHelp": "在這裡你可以設定在事件中執行的命令。每行必須寫一條命令。環境變數 {0} 和 {1} 可用，其中 {0} 相對於 {1}。關於此功能和可用環境變數的更多資訊，請閱讀 {2}。",
     "commandsUpdated": "命令已更新！",
     "createUserDir": "在新增新使用者的同時自動建立使用者的個人目錄",
     "minimumPasswordLength": "密碼最短長度",
@@ -253,7 +253,7 @@
     "permissions": "權限",
     "permissionsHelp": "您可以將該使用者設置為管理員，也可以單獨選擇各項權限。如果選擇了“管理員”，則其他的選項會被自動勾上，同時該使用者可以管理其他使用者。",
     "profileSettings": "個人設定",
-    "redirectAfterCopyMove": "Redirect to destination after copy/move",
+    "redirectAfterCopyMove": "複製／移動後重新導向至目的地",
     "ruleExample1": "封鎖使用者存取所有資料夾下任何以 . 開頭的檔案(隱藏文件, 例如: .git, .gitignore)。",
     "ruleExample2": "封鎖使用者存取其目錄範圍的根目錄下名為 Caddyfile 的檔案。",
     "rules": "規則",
@@ -281,12 +281,12 @@
     "userUpdated": "使用者已更新！",
     "username": "使用者名稱",
     "users": "使用者",
-    "currentPassword": "Your Current Password",
-    "revokeSessions": "Revoke sessions",
-    "sessionsRevoked": "All sessions revoked!",
-    "sunsetTitle": "File Browser (maintenance fork)",
-    "sunsetBody": "This project is a community-maintained fork of the archived upstream File Browser. Security and bug fixes are accepted for the 2.64.x line. Keep the command runner disabled and do not expose this instance directly to the internet without authentication in front of it.",
-    "sunsetLink": "Read the fork's security policy and hardening guidance"
+    "currentPassword": "您目前的密碼",
+    "revokeSessions": "撤銷工作階段",
+    "sessionsRevoked": "已撤銷所有工作階段！",
+    "sunsetTitle": "File Browser（維護分支）",
+    "sunsetBody": "本專案是已歸檔上游 File Browser 的社群維護分支。2.64.x 版本仍接受安全性與錯誤修正。請保持命令執行器停用，且不要在未於前端配置驗證的情況下將此執行個體直接暴露於網際網路。",
+    "sunsetLink": "閱讀本分支的安全性政策與強化指引"
   },
   "sidebar": {
     "help": "幫助",
@@ -300,7 +300,7 @@
     "settings": "設定",
     "signup": "註冊",
     "siteSettings": "網站設定",
-    "diskUsed": "{used} of {total} used"
+    "diskUsed": "已使用 {used} / {total}"
   },
   "success": {
     "linkCopied": "連結已複製！"
