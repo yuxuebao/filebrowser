@@ -3,6 +3,7 @@ package share
 import (
 	"encoding/json"
 	"errors"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -165,12 +166,18 @@ func TestStorageGetsAndFindByUserIDPurgeExpired(t *testing.T) {
 			for _, l := range links {
 				hashes = append(hashes, l.Hash)
 			}
-			if len(hashes) != len(tc.want) {
-				t.Fatalf("%s returned %v, want %v", name, hashes, tc.want)
+			// The in-memory backend iterates a map, so the order is not
+			// guaranteed. Sort both sides to compare them as sets; the
+			// contract here is which links are returned, not their order.
+			sort.Strings(hashes)
+			want := append([]string(nil), tc.want...)
+			sort.Strings(want)
+			if len(hashes) != len(want) {
+				t.Fatalf("%s returned %v, want %v", name, hashes, want)
 			}
-			for i, hash := range tc.want {
+			for i, hash := range want {
 				if hashes[i] != hash {
-					t.Fatalf("%s returned %v, want %v", name, hashes, tc.want)
+					t.Fatalf("%s returned %v, want %v", name, hashes, want)
 				}
 			}
 			if len(back.deleted) != 1 {
