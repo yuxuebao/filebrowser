@@ -25,7 +25,9 @@ defineProps<{
 const reportText = computed(() => i18n.global.t("buttons.reportIssue"));
 
 const clicked = () => {
-  window.open(`${repoURL}/issues/new/choose`);
+  // This fork has no issue templates, so /issues/new/choose 404s. Open the
+  // plain composer, which works with or without templates configured.
+  window.open(`${repoURL}/issues/new`);
 };
 </script>
 
