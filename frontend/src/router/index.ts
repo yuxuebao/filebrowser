@@ -14,7 +14,7 @@ import Shares from "@/views/settings/Shares.vue";
 import Errors from "@/views/Errors.vue";
 import { useAuthStore } from "@/stores/auth";
 import { baseURL, name } from "@/utils/constants";
-import i18n from "@/i18n";
+import i18n, { loadLocaleMessages } from "@/i18n";
 import { recaptcha, loginPage } from "@/utils/constants";
 import { login, validateLogin } from "@/utils/auth";
 
@@ -181,27 +181,39 @@ const router = createRouter({
   routes,
 });
 
+// legacy:true makes .locale a plain string at the type level even though the
+// runtime value is a ref, so cast instead of relying on @ts-expect-error.
+const localeRef = i18n.global.locale as unknown as { value: string };
+
 // applyTitle renders the tab title from the current locale. It has to be
 // re-run whenever the locale changes: setLocale() runs after the first
 // navigation (inside initAuth), so the title computed in beforeResolve would
 // otherwise keep the locale that was active before the user's preference was
 // loaded - the visible "language setting does not apply" symptom.
-const applyTitle = (to: RouteLocation) => {
+//
+// Locale chunks are fetched on demand (src/i18n/index.ts), so on the very first
+// navigation no messages are registered yet and t() would return the raw key
+// ("sidebar.login" instead of "Login"). loadLocaleMessages() is idempotent:
+// locales that are already registered resolve immediately.
+const applyTitle = async (to: RouteLocation) => {
   const key = titles[to.name as keyof typeof titles];
   if (!key) return;
+  try {
+    await loadLocaleMessages(localeRef.value);
+  } catch {
+    // A failed chunk must not block navigation: an untranslated title is
+    // better than a dead route.
+  }
   document.title = i18n.global.t(key) + " - " + name;
 };
 
-// legacy:true makes .locale a plain string at the type level even though the
-// runtime value is a ref, so cast instead of relying on @ts-expect-error.
-const localeRef = i18n.global.locale as unknown as { value: string };
 watch(
   () => localeRef.value,
-  () => applyTitle(router.currentRoute.value)
+  () => void applyTitle(router.currentRoute.value)
 );
 
 router.beforeResolve(async (to, from) => {
-  applyTitle(to);
+  await applyTitle(to);
 
   const authStore = useAuthStore();
 
@@ -216,7 +228,7 @@ router.beforeResolve(async (to, from) => {
     // the one set above used the locale that was active before the user was
     // loaded (usually the server default), and the locale watcher cannot fix it
     // because currentRoute has no name yet during the very first navigation.
-    applyTitle(to);
+    await applyTitle(to);
   }
 
   if (to.path.endsWith("/login") && authStore.isLoggedIn) {

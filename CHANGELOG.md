@@ -24,6 +24,7 @@ Work on `develop` since `v2.63.25`. This section will become the next `v2.63.x` 
 - Release binaries were missing the 99 `_intlify-i18n-*` chunks: `go:embed` skips files whose names start with `_`, so the locale chunks existed in `frontend/dist` but not inside the binary, and the page fell back to raw translation keys such as `login.username` at runtime.
 - A `.js` chunk that got no gzip sidecar returned `404`: the static handler opened `<path>.gz` unconditionally, while the build skips files below its compression threshold. Such chunks are served uncompressed instead.
 - `TestRawArchive` and `TestScopedFs` could not run on Windows (a backslash filename cannot be created there, and a `/` scope has to be expressed as a volume-relative path), which hid the two defects above from CI.
+- The first navigation rendered a raw title key (`sidebar.login - File Browser`) instead of the translated title: locale chunks load on demand, `applyTitle` ran before any message was registered, and `setLocale()` re-applying the locale that was already active did not fire the watcher. `applyTitle` now awaits `loadLocaleMessages()` before translating.
 
 ### Performance
 
