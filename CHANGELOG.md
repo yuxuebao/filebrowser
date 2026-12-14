@@ -2,15 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
-## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.64.1...develop)
+## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.64.2...develop)
 
-Work on `develop` since `v2.64.1`. This section will become the next `2.64.x` release.
+Work on `develop` since `v2.64.2`. This section will become the next `2.64.x` release.
+
+## [2.64.2](https://github.com/yuxuebao/filebrowser/compare/v2.64.1...v2.64.2) (2026-12-14)
+
+Patch release on top of `v2.64.1`, fixing the defects the Windows CI matrix and a
+Windows development host surfaced. No database, configuration or API changes:
+upgrading from `2.64.1` needs nothing beyond replacing the binary.
 
 ### Bug Fixes
 
 - The `share` storage test assumed a fixed order from `FindByUserID`, but the in-memory backend iterates a Go map: it passed on Linux by chance and failed on the Windows CI matrix. The test now sorts both sides and compares the returned links as a set.
 - Success and error toasts showed only the status icon with no message text. `vue-toastification` mounts its container in a standalone Vue app that never installs `vue-i18n`, so calling `useI18n()` in the custom toast component threw `NOT_INSTALLED` and aborted rendering. The component now reads the module-level i18n singleton instead, so the message renders and still follows the active language. Its "Report issue" button now opens the repository's issue list: this fork has Issues enabled but no templates, so both `/issues/new/choose` and `/issues/new` returned 404.
 - Changing the password in the profile settings now logs the user out immediately. The server bumps the token epoch on every password change, which revokes the current session's JWT; staying on the page meant every subsequent request returned 401. The tab is now redirected to the login screen with a "password changed" notice (localized in all languages). The pre-existing "inactivity" logout notice, previously left in English in 18 translations, is now localized as well. The Traditional Chinese locale also received translations for 43 UI strings that had been left in English (copy/move conflict dialogs, CSV preview, command runner settings, session revocation, and the fork notice).
+- `pnpm run check:i18n` failed on Windows with `ENOENT ... 'D:\D:\...\src\i18n\en.json'`. The script built its directory from `URL.pathname`, which yields `/D:/...` on Windows; `path.join()` then treated that leading slash as a relative segment and prefixed the drive again. It now uses `fileURLToPath()`, so the parity check runs on every platform instead of only in CI.
 
 ## [2.64.1](https://github.com/yuxuebao/filebrowser/compare/v2.63.23...v2.64.1) (2026-12-11)
 
