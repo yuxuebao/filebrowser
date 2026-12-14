@@ -2,8 +2,12 @@
 // Missing keys render as raw translation IDs at runtime, so fail CI on drift.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const dir = new URL("../src/i18n/", import.meta.url);
+// fileURLToPath, not URL.pathname: on Windows pathname yields "/D:/Work/..."
+// with a leading slash, which join() then appends to the drive root and turns
+// into "D:\D:\Work\...".
+const dir = fileURLToPath(new URL("../src/i18n/", import.meta.url));
 const flatten = (obj, prefix = "") =>
   Object.entries(obj).flatMap(([key, value]) => {
     const path = prefix ? `${prefix}.${key}` : key;
@@ -12,7 +16,7 @@ const flatten = (obj, prefix = "") =>
       : [path];
   });
 
-const read = (name) => JSON.parse(readFileSync(join(dir.pathname, name), "utf8"));
+const read = (name) => JSON.parse(readFileSync(join(dir, name), "utf8"));
 const enKeys = new Set(flatten(read("en.json")));
 
 let failed = false;
