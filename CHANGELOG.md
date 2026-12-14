@@ -56,6 +56,7 @@ upstream `v2.63.23`.
 - Unified Go 1.26 / Node 24 toolchain versions across `go.mod`, CI and release workflows.
 - Deployment tooling and host-specific notes are no longer published: `scripts/` and `deploy/` are gitignored, and the cloud-provider deployment section was removed from `docs/deployment.md`.
 - Replaced two tests that duplicated production logic with tests that exercise `scanFiles` and the real mobile stylesheet.
+- Added a `pnpm.onlyBuiltDependencies` allowlist (`core-js`, `es5-ext`, `esbuild`) so `pnpm install` no longer warns about ignored dependency build scripts, and refreshed `caniuse-lite` (1.0.30001788 → 1.0.30001833) with `baseline-browser-mapping` in the lockfile so Browserslist no longer reports stale browser data during frontend builds.
 
 ### Performance
 

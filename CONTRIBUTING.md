@@ -52,6 +52,11 @@ cd frontend
 pnpm install
 ```
 
+pnpm 10 blocks dependency build scripts by default. `frontend/package.json` declares
+`pnpm.onlyBuiltDependencies` for `core-js`, `es5-ext` and `esbuild`, which are the only
+packages in this tree that need them. If you add a dependency with a postinstall
+script, extend that list rather than disabling pnpm's check globally.
+
 If you just want to develop the backend, you can create a static build of the frontend:
 
 ```bash
