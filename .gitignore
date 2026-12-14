@@ -51,3 +51,6 @@ Dockerfile.dev
 /deploy-release.sh
 __pycache__/
 *.pyc
+
+# WorkBuddy project data (session memory, local agent state)
+.workbuddy-ai/
