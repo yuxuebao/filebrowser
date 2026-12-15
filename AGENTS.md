@@ -53,7 +53,7 @@ python3 scripts/check-doc-sync.py --strict
 
 ## 5. 高危红线（Never Do）
 
-- ❌ 严禁直接向 `master` 推送代码或打发布 tag；功能/修复走独立分支并提 PR 到 `develop`。维护者按 `CONTRIBUTING.md` 的发布流程直推 `master` / 打发布 tag 属唯一例外，需配套 tag 保护与发布审批。
+- ❌ 严禁直接向 `master` 推送代码或打发布 tag；功能/修复走独立分支并提 PR 到 `develop`。维护者按 `CONTRIBUTING.md` 的发布流程直推 `master` / 打发布 tag 属唯一例外（`v*` 发布 tag 已由 `Protect release tags` ruleset 保护，详见 `CONTRIBUTING.md`）。
 - ❌ 严禁使用 `git push --force` 覆盖远端分支历史。
 - ❌ 严禁为跳过报错而禁用测试、注释 Lint 规则或降级核心依赖版本。
 - ❌ 严禁提交 `deploy/`、`deploy-local.sh`、`deploy-release.sh`、`/scripts/` 下的本地私有部署脚本或个人环境信息。

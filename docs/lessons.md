@@ -34,3 +34,8 @@
 - **现象**: PR 模板标题改为中英双语或勾选文案改为「不适用 / N/A」后，若门禁的 `sectionSpecs`/关键字未同步，合法 PR 会被误判缺章节或无依据。
 - **根因**: 门禁按标题精确匹配（允许尾部括号说明）与关键字正则判定，模板与脚本是两份独立文本。
 - **解决方案**: 修改 `.github/PULL_REQUEST_TEMPLATE.md` 时同步检查 `agent-pr-gate.yml` 的 `sectionSpecs`、`isNotApplicable` 关键字，并用 dry-run 覆盖中英文样例。
+
+### [2026-12-15] 分支 ruleset 不覆盖发布 tag
+- **现象**: 分支已配置保护与 required check，但 `v*` 发布 tag 仍可被任意写权限主体创建、移动或删除，并触发持有发布 Secrets 的 release 工作流。
+- **根因**: 分支（`refs/heads/*`）与 tag（`refs/tags/*`）是独立 ref 命名空间；`push` tag 事件运行 tag 指向 commit 上的工作流文件。
+- **解决方案**: 为发布 tag 单独建 tag ruleset（`creation`/`update`/`deletion`，管理员 bypass，见 `docs/adr/0002-release-tag-protection.md`）；发布 Secrets 放 Environment 并加审批；不要用 `v*` 测试 tag 验证。
