@@ -134,7 +134,7 @@ All coding agents (WorkBuddy, Claude Code, Codex, Copilot, Cursor, ...) must rea
 - PRs are gated by `.github/workflows/agent-pr-gate.yml`:
   - branch prefix check (`feat/`, `fix/`, `docs/`, `chore/`, `refactor/`, `test/`, `ci/`, `perf/`; `dependabot/*` is exempt);
   - warning when an existing file under `docs/adr/` is modified, deleted, or renamed (adding a new ADR or updating `docs/adr/README.md` is normal and does not warn);
-  - required headings in `.github/PULL_REQUEST_TEMPLATE.md` (`变更摘要`, `验证与测试结果`, `经验沉淀`) matched as actual Markdown headings, with at least one verification checkbox checked under `验证与测试结果`.
+  - required headings in `.github/PULL_REQUEST_TEMPLATE.md` (`变更摘要`, `验证与测试结果`, `经验沉淀`, `风险提示与交接说明`) matched as actual Markdown headings, with at least one verification checkbox checked under `验证与测试结果`.
 - The gate posts a deterministic handoff report as a PR comment (updated in place on later pushes). For fork PRs, where the token is read-only and commenting fails, the same report is written to the Actions job summary instead.
 - Semantic review is done locally by WorkBuddy following `.workbuddy/skills/pr-review/SKILL.md`, then posted back with `gh pr comment`.
 

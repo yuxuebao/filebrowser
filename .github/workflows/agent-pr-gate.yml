@@ -78,7 +78,7 @@ jobs:
               return null;
             };
 
-            const requiredSections = ['变更摘要', '验证与测试结果', '经验沉淀'];
+            const requiredSections = ['变更摘要', '验证与测试结果', '经验沉淀', '风险提示与交接说明'];
             const missing = requiredSections.filter((section) => findSection(section) === null);
             if (missing.length > 0) {
               core.setFailed(`PR 描述缺少必要的交接模块: ${missing.join(', ')}。请严格使用 .github/PULL_REQUEST_TEMPLATE.md 模板填写。`);
@@ -110,9 +110,9 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           git diff --stat "$BASE_SHA...$HEAD_SHA" -- . \
-            ':!frontend/pnpm-lock.yaml' ':!go.sum' > pr_stat.txt
+            ':!pnpm-lock.yaml' ':!**/pnpm-lock.yaml' ':!**/package-lock.json' ':!**/yarn.lock' ':!go.sum' > pr_stat.txt
           git diff --name-only "$BASE_SHA...$HEAD_SHA" -- . \
-            ':!frontend/pnpm-lock.yaml' ':!go.sum' > changed_files.txt
+            ':!pnpm-lock.yaml' ':!**/pnpm-lock.yaml' ':!**/package-lock.json' ':!**/yarn.lock' ':!go.sum' > changed_files.txt
 
       - name: 发布/更新交接评论
         uses: actions/github-script@v9
@@ -129,13 +129,21 @@ jobs:
               const fence = '`'.repeat(runs.length ? Math.max(...runs.map((run) => run.length)) + 1 : 1);
               return runs.length ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
             };
-            // 评论体积有上限：统计与文件清单超长时截断并显式标注。
+            // 评论体积有上限：按行截断，避免截断多字节字符或破坏 Markdown 结构。
             const MAX_STAT = 4000;
             const MAX_FILES = 100;
             const rawStat = read('pr_stat.txt');
-            const stat = rawStat.length > MAX_STAT
-              ? `${rawStat.slice(0, MAX_STAT)}\n...（统计过长，已截断，共 ${files.length} 个文件）`
-              : rawStat;
+            let stat = rawStat;
+            if (rawStat.length > MAX_STAT) {
+              const kept = [];
+              let size = 0;
+              for (const line of rawStat.split('\n')) {
+                if (size + line.length + 1 > MAX_STAT) break;
+                kept.push(line);
+                size += line.length + 1;
+              }
+              stat = `${kept.join('\n')}\n...（统计过长，已截断，共 ${files.length} 个文件）`;
+            }
             const listedFiles = files.slice(0, MAX_FILES)
               .map((file) => `- ${code(file)}`)
               .concat(files.length > MAX_FILES ? [`- ...（其余 ${files.length - MAX_FILES} 个文件省略）`] : []);
@@ -159,7 +167,7 @@ jobs:
               ...(listedFiles.length > 0 ? listedFiles : ['（无）']),
               '',
               '#### 下一步：WorkBuddy 语义 Review',
-              '请在本地工作区按 `.workbuddy/skills/pr-review/SKILL.md` 执行审查：',
+              '请在本地工作区按 `.workbuddy/skills/pr-review/SKILL.md` 执行审查（若未安装该技能，可按技能中的步骤手动审查）：',
               '1. 读取 `AGENTS.md`、`docs/lessons.md`、`docs/adr/` 与 PR 交接单；',
               `2. 运行 \`gh pr diff ${pr.number}\` 获取完整 Diff；`,
               '3. 按「红线合规 / 历史经验防复发 / 架构决策一致 / 交接单一致 / 潜在 Bug」输出结论（✅ 通过 / ⚠️ 建议修改 / ❌ 拒绝合并）；',
