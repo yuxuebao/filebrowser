@@ -29,7 +29,7 @@ export async function fetchURL(
   try {
     res = await fetch(`${baseURL}${url}`, {
       headers: {
-        "X-Auth": authStore.jwt,
+        ...(auth ? { "X-Auth": authStore.jwt } : {}),
         ...headers,
       },
       ...rest,
@@ -40,10 +40,6 @@ export async function fetchURL(
       throw new StatusError("000 No connection", 0, true);
     }
     throw new StatusError("000 No connection", 0);
-  }
-
-  if (auth && res.headers.get("X-Renew-Token") === "true") {
-    await renew(authStore.jwt);
   }
 
   if (res.status < 200 || res.status > 299) {
@@ -58,6 +54,17 @@ export async function fetchURL(
     }
 
     throw error;
+  }
+
+  if (auth && res.headers.get("X-Renew-Token") === "true") {
+    try {
+      await renew(authStore.jwt);
+    } catch (e) {
+      if (e instanceof StatusError && e.status === 401) {
+        logout();
+      }
+      throw e;
+    }
   }
 
   return res;

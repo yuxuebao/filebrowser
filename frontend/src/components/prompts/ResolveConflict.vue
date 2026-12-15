@@ -158,23 +158,32 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onActivated, ref } from "vue";
+import { storeToRefs } from "pinia";
 import { useLayoutStore } from "@/stores/layout";
 import { filesize } from "@/utils";
 import dayjs from "dayjs";
 
 const layoutStore = useLayoutStore();
-const { currentPrompt } = layoutStore;
+const { currentPrompt } = storeToRefs(layoutStore);
 
-const conflict = ref<ConflictingResource[]>(
-  (currentPrompt?.props?.conflict as ConflictingResource[] | undefined) ?? []
-);
-
-const isUploadAction = ref<boolean | undefined>(
-  currentPrompt?.props?.isUploadAction as boolean | undefined
-);
-
+const conflict = ref<ConflictingResource[]>([]);
+const isUploadAction = ref<boolean | undefined>(undefined);
 const personalized = ref(false);
+
+const loadPrompt = () => {
+  conflict.value =
+    (currentPrompt.value?.props?.conflict as
+      | ConflictingResource[]
+      | undefined) ?? [];
+  isUploadAction.value = currentPrompt.value?.props?.isUploadAction as
+    | boolean
+    | undefined;
+  personalized.value = false;
+};
+
+loadPrompt();
+onActivated(loadPrompt);
 
 const originAllChecked = computed(() => {
   for (const item of conflict.value) {
@@ -214,14 +223,14 @@ const resume = (event: Event) => {
       item.checked = ["dest"];
     }
   });
-  currentPrompt?.confirm?.(event, conflict.value);
+  currentPrompt.value?.confirm?.(event, conflict.value);
 };
 
 const resolve = (event: Event, result: Array<"origin" | "dest">) => {
   for (const item of conflict.value) {
     item.checked = result;
   }
-  currentPrompt?.confirm?.(event, conflict.value);
+  currentPrompt.value?.confirm?.(event, conflict.value);
 };
 
 const toogleCheckAll = (e: Event) => {

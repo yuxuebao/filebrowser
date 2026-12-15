@@ -135,10 +135,6 @@ func withUser(fn handleFunc) handleFunc {
 		expiresSoon := tk.ExpiresAt != nil && time.Until(tk.ExpiresAt.Time) < time.Hour
 		updated := tk.IssuedAt != nil && tk.IssuedAt.Unix() < d.store.Users.LastUpdate(tk.User.ID)
 
-		if expiresSoon || updated {
-			w.Header().Add("X-Renew-Token", "true")
-		}
-
 		d.user, err = d.store.Users.Get(d.server.Root, d.server.FollowExternalSymlinks, tk.User.ID)
 		if errors.Is(err, fberrors.ErrNotExist) {
 			return http.StatusUnauthorized, nil
@@ -152,6 +148,12 @@ func withUser(fn handleFunc) handleFunc {
 		// password or explicitly revoked all sessions.
 		if tk.Epoch != d.user.TokenEpoch {
 			return http.StatusUnauthorized, nil
+		}
+
+		// Only advertise renewal for requests that actually authenticated, so
+		// a rejected token cannot trigger a renew attempt instead of logout.
+		if expiresSoon || updated {
+			w.Header().Add("X-Renew-Token", "true")
 		}
 
 		canonicalizeRequestPath(r)

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -108,6 +109,9 @@ func TestStaticServesGzipSidecar(t *testing.T) {
 	if got := rec.Header().Get("Content-Type"); got != "application/javascript; charset=utf-8" {
 		t.Fatalf("Content-Type = %q", got)
 	}
+	if vary := rec.Header().Get("Vary"); !strings.Contains(vary, "Accept-Encoding") {
+		t.Fatalf("Vary = %q, want Accept-Encoding", vary)
+	}
 
 	zr, err := gzip.NewReader(rec.Body)
 	if err != nil {
@@ -128,6 +132,9 @@ func TestStaticServesGzipSidecar(t *testing.T) {
 	}
 	if ce := rec.Header().Get("Content-Encoding"); ce != "" {
 		t.Fatalf("identity response must not be marked encoded, got %q", ce)
+	}
+	if vary := rec.Header().Get("Vary"); !strings.Contains(vary, "Accept-Encoding") {
+		t.Fatalf("identity Vary = %q, want Accept-Encoding", vary)
 	}
 	if !bytes.Equal(rec.Body.Bytes(), bytes.Repeat([]byte("console.log('bundle');\n"), 400)) {
 		t.Fatalf("identity body does not match the original bundle")

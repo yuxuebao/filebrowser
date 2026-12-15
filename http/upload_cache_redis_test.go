@@ -231,6 +231,26 @@ func TestRedisUploadCacheKeepsFileWhenLookupFails(t *testing.T) {
 	}
 }
 
+// Repeated lookup failures must eventually drop the local record so a long
+// Redis outage cannot keep timers and callbacks around forever. The staged
+// file is still left alone (fail closed).
+func TestRedisUploadCacheGivesUpAfterRepeatedLookupFailures(t *testing.T) {
+	c, fake := newTestRedisUploadCache(t)
+	c.maxLookupRetries = 3
+	fake.existsErr = errors.New("redis unavailable")
+
+	var mu sync.Mutex
+	removed := 0
+	c.Register("/scope/outage.upload", 42, counter(&mu, &removed))
+
+	if !waitFor(t, func() bool { return !trackedBy(c, "/scope/outage.upload") }) {
+		t.Fatal("entry was never dropped after repeated lookup failures")
+	}
+	if got := countOf(&mu, &removed); got != 0 {
+		t.Fatalf("removal callback ran %d times on failed lookups", got)
+	}
+}
+
 // Completing the upload drops the local record without invoking removal, so the
 // finished file survives.
 func TestRedisUploadCacheCompleteDoesNotRemoveFile(t *testing.T) {

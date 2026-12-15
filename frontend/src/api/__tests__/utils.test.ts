@@ -123,6 +123,27 @@ describe("fetchURL", () => {
     expect(renew).toHaveBeenCalledWith("test-jwt");
   });
 
+  it("does not renew on 401 even when X-Renew-Token is set", async () => {
+    mockFetch({
+      status: 401,
+      statusText: "Unauthorized",
+      body: "no",
+      renew: true,
+    });
+    await expect(fetchURL("/resources", {})).rejects.toBeInstanceOf(
+      StatusError
+    );
+    expect(renew).not.toHaveBeenCalled();
+    expect(logout).toHaveBeenCalled();
+  });
+
+  it("does not send X-Auth when auth=false", async () => {
+    const { spy } = mockFetch({ status: 200 });
+    await fetchURL("/login", { method: "POST" }, false);
+    const [, init] = spy.mock.calls[0];
+    expect(init.headers).not.toHaveProperty("X-Auth");
+  });
+
   it("does not renew when auth=false", async () => {
     mockFetch({ status: 200, renew: true });
     await fetchURL("/resources", {}, false);

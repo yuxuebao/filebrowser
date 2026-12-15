@@ -40,16 +40,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { onActivated, ref } from "vue";
+import { storeToRefs } from "pinia";
 import { useLayoutStore } from "@/stores/layout";
 const layoutStore = useLayoutStore();
 
-const { currentPrompt } = layoutStore;
+const { currentPrompt } = storeToRefs(layoutStore);
 
 const password = ref("");
+onActivated(() => {
+  password.value = "";
+});
 
 const submit = (event: Event) => {
-  currentPrompt?.confirm?.(event, password.value);
+  currentPrompt.value?.confirm?.(event, password.value);
 };
 
 const cancel = () => {

@@ -157,11 +157,11 @@ export function detectLocale() {
     case /^sv\b/.test(locale):
       locale = "sv";
       break;
-    case /^nl\b/.test(locale):
-      locale = "nl";
-      break;
     case /^nl-be\b/.test(locale):
       locale = "nl-be";
+      break;
+    case /^nl\b/.test(locale):
+      locale = "nl";
       break;
     case /^nb\b/.test(locale):
     case /^no\b/.test(locale):

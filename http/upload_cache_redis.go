@@ -23,19 +23,26 @@ type redisCommander interface {
 	Close() error
 }
 
+// defaultMaxLookupRetries bounds how many times an inconclusive Redis lookup
+// is retried before the local shadow entry is dropped. It keeps a long Redis
+// outage from accumulating timers and removal callbacks indefinitely.
+const defaultMaxLookupRetries = 20
+
 // shadowUpload is an upload this process registered: redis holds the length and
 // the authoritative TTL, while this record keeps the removal callback, which
 // closes over the uploading user's scoped filesystem and so cannot travel
 // through redis.
 type shadowUpload struct {
-	remove func() error
-	timer  *time.Timer
+	remove         func() error
+	timer          *time.Timer
+	lookupFailures int
 }
 
 // redisUploadCache is an upload cache for multi replica deployments
 type redisUploadCache struct {
-	client redisCommander
-	ttl    time.Duration
+	client           redisCommander
+	ttl              time.Duration
+	maxLookupRetries int
 
 	mu      sync.Mutex
 	pending map[string]*shadowUpload
@@ -63,9 +70,10 @@ func newRedisUploadCache(redisURL string) (*redisUploadCache, error) {
 
 func newRedisUploadCacheWithTTL(client redisCommander, ttl time.Duration) *redisUploadCache {
 	return &redisUploadCache{
-		client:  client,
-		ttl:     ttl,
-		pending: make(map[string]*shadowUpload),
+		client:           client,
+		ttl:              ttl,
+		maxLookupRetries: defaultMaxLookupRetries,
+		pending:          make(map[string]*shadowUpload),
 	}
 }
 
@@ -119,9 +127,21 @@ func (c *redisUploadCache) reclaimExpired(filePath string, entry *shadowUpload) 
 	ctx := context.Background()
 	exists, err := c.client.Exists(ctx, c.filePathKey(filePath)).Result()
 	if err != nil {
-		// Fail closed: never delete on an inconclusive lookup.
+		// Fail closed: never delete on an inconclusive lookup. Retry a bounded
+		// number of times, then drop the local record so an extended Redis
+		// outage cannot keep timers and callbacks alive forever.
 		log.Printf("could not check whether upload %q is still active, keeping its staged file: %v", filePath, err)
-		c.rearm(filePath, entry)
+		c.mu.Lock()
+		if current, ok := c.pending[filePath]; ok && current == entry {
+			entry.lookupFailures++
+			if c.maxLookupRetries > 0 && entry.lookupFailures >= c.maxLookupRetries {
+				delete(c.pending, filePath)
+				log.Printf("giving up tracking upload %q after %d failed redis lookups; staged file left in place", filePath, entry.lookupFailures)
+			} else {
+				entry.timer.Reset(c.ttl)
+			}
+		}
+		c.mu.Unlock()
 		return
 	}
 
@@ -149,6 +169,7 @@ func (c *redisUploadCache) rearm(filePath string, entry *shadowUpload) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if current, ok := c.pending[filePath]; ok && current == entry {
+		entry.lookupFailures = 0
 		entry.timer.Reset(c.ttl)
 	}
 }
@@ -198,6 +219,7 @@ func (c *redisUploadCache) Touch(filePath string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if entry, ok := c.pending[filePath]; ok {
+		entry.lookupFailures = 0
 		entry.timer.Reset(c.ttl)
 	}
 }

@@ -42,7 +42,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, ref } from "vue";
+import { computed, inject, onActivated, ref } from "vue";
+import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
@@ -55,29 +56,38 @@ const router = useRouter();
 const fileStore = useFileStore();
 const layoutStore = useLayoutStore();
 
-const isListing = fileStore.isFiles;
-const req = fileStore.req!;
+const { isFiles, req, selected, selectedCount } = storeToRefs(fileStore);
 
 const oldName = computed(() => {
-  if (!isListing) return req.name;
-  if (fileStore.selectedCount === 0 || fileStore.selectedCount > 1) return "";
-  return req.items[fileStore.selected[0]].name;
+  const current = req.value;
+  if (!current) return "";
+  if (!isFiles.value) return current.name;
+  if (selectedCount.value !== 1) return "";
+  return current.items[selected.value[0]]?.name ?? "";
 });
 
 const name = ref(oldName.value);
+onActivated(() => {
+  name.value = oldName.value;
+});
 
 const closeHovers = () => layoutStore.closeHovers();
 
 const submit = async () => {
   if (name.value === "" || name.value === oldName.value) return;
 
-  const oldLink = !isListing ? req.url : req.items[fileStore.selected[0]].url;
+  const current = req.value;
+  if (!current) return;
+
+  const oldLink = !isFiles.value
+    ? current.url
+    : current.items[selected.value[0]].url;
   const newLink =
     url.removeLastDir(oldLink) + "/" + encodeURIComponent(name.value);
 
   try {
     await api.move([{ from: oldLink, to: newLink }]);
-    if (!isListing) {
+    if (!isFiles.value) {
       router.push({ path: newLink });
       return;
     }

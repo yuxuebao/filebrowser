@@ -34,6 +34,7 @@
 
 <script setup lang="ts">
 import { inject } from "vue";
+import { storeToRefs } from "pinia";
 import { useRoute } from "vue-router";
 import { files as api } from "@/api";
 import buttons from "@/utils/buttons";
@@ -45,15 +46,19 @@ const route = useRoute();
 const fileStore = useFileStore();
 const layoutStore = useLayoutStore();
 
-const isListing = fileStore.isFiles;
-const selectedCount = fileStore.selectedCount;
+const {
+  isFiles: isListing,
+  selectedCount,
+  selected,
+  req,
+} = storeToRefs(fileStore);
 const closeHovers = () => layoutStore.closeHovers();
 
 const submit = async () => {
   buttons.loading("delete");
 
   try {
-    if (!isListing) {
+    if (!isListing.value) {
       await api.remove(route.path);
       buttons.success("delete");
       layoutStore.currentPrompt?.confirm?.();
@@ -62,11 +67,14 @@ const submit = async () => {
     }
 
     closeHovers();
-    if (selectedCount === 0) return;
+    if (selectedCount.value === 0) return;
+
+    const current = req.value;
+    if (!current) return;
 
     const promises = [];
-    for (const index of fileStore.selected) {
-      promises.push(api.remove(fileStore.req!.items[index].url));
+    for (const index of selected.value) {
+      promises.push(api.remove(current.items[index].url));
     }
     await Promise.all(promises);
     buttons.success("delete");
@@ -74,13 +82,13 @@ const submit = async () => {
     // Keep the selection near the first removed item. The original code
     // passed the array to Math.min without spreading it; spread it here.
     const nearbyItem =
-      fileStore.req!.items[Math.max(0, Math.min(...fileStore.selected) - 1)];
+      current.items[Math.max(0, Math.min(...selected.value) - 1)];
     fileStore.preselect = nearbyItem?.path;
     fileStore.reload = true;
   } catch (e) {
     buttons.done("delete");
     $showError(e);
-    if (isListing) fileStore.reload = true;
+    if (isListing.value) fileStore.reload = true;
   }
 };
 </script>

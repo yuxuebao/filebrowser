@@ -95,17 +95,22 @@ func (s *Storage) Gets(baseScope string, followExternalSymlinks bool) ([]*User, 
 
 // Update updates a user in the database.
 func (s *Storage) Update(user *User, fields ...string) error {
-	old, err := s.back.GetBy(user.ID)
-	if err != nil && !errors.Is(err, fberrors.ErrNotExist) {
-		return err
-	}
-
 	// TokenEpoch is server-managed: a client must never be able to set it to
 	// keep previously issued tokens alive.
 	for _, field := range fields {
 		if strings.EqualFold(field, "TokenEpoch") {
 			return fberrors.ErrInvalidDataType
 		}
+	}
+
+	// Serialize with BumpTokenEpoch so a concurrent revocation cannot be
+	// overwritten by an update that read the old epoch before the bump.
+	s.epochMux.Lock()
+	defer s.epochMux.Unlock()
+
+	old, err := s.back.GetBy(user.ID)
+	if err != nil && !errors.Is(err, fberrors.ErrNotExist) {
+		return err
 	}
 
 	if old != nil {

@@ -11,9 +11,10 @@ import (
 )
 
 var (
-	bucketConfig = []byte("config")
-	bucketUsers  = []byte("users")
-	bucketShares = []byte("shares")
+	bucketConfig    = []byte("config")
+	bucketUsers     = []byte("users")
+	bucketUsernames = []byte("usernames")
+	bucketShares    = []byte("shares")
 )
 
 // Open opens (or creates) a bbolt database at path. It is the single entry

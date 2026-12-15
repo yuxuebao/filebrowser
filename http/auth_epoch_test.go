@@ -97,6 +97,29 @@ func TestTokenWithWrongIssuerIsRejected(t *testing.T) {
 	}
 }
 
+func TestRejectedTokenDoesNotAdvertiseRenewal(t *testing.T) {
+	st := epochTestStorage(t)
+	if err := st.Users.BumpTokenEpoch(1); err != nil {
+		t.Fatalf("failed to bump epoch: %v", err)
+	}
+
+	protected := withUser(func(w http.ResponseWriter, _ *http.Request, _ *data) (int, error) {
+		_, err := w.Write([]byte("protected"))
+		return 0, err
+	})
+	req := httptest.NewRequest(http.MethodGet, "/", http.NoBody)
+	req.Header.Set("X-Auth", signEpochToken(t, 0))
+	rec := httptest.NewRecorder()
+	handle(protected, "", st, &settings.Server{}).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("stale token status = %d, want %d", rec.Code, http.StatusUnauthorized)
+	}
+	if got := rec.Header().Get("X-Renew-Token"); got != "" {
+		t.Errorf("rejected token advertised renewal: X-Renew-Token=%q", got)
+	}
+}
+
 func TestTokenEpochRevokesOldTokens(t *testing.T) {
 	st := epochTestStorage(t)
 	old := signEpochToken(t, 0)

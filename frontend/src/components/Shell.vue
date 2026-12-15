@@ -46,6 +46,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { storeToRefs } from "pinia";
 import { useRoute } from "vue-router";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
@@ -62,7 +63,7 @@ const route = useRoute();
 const fileStore = useFileStore();
 const layoutStore = useLayoutStore();
 
-const showShell = layoutStore.showShell;
+const { showShell } = storeToRefs(layoutStore);
 const path = computed(() => (fileStore.isFiles ? route.path : ""));
 
 const content = ref<ShellResult[]>([]);

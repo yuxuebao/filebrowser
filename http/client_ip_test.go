@@ -61,6 +61,29 @@ func TestClientIPFromRequest(t *testing.T) {
 			remote: "[2001:db8::1]:8080",
 			want:   "2001:db8::1",
 		},
+		{
+			name: "public remote ignores spoofed headers",
+			headers: map[string]string{
+				"X-Forwarded-For": "203.0.113.99",
+				"X-Real-Ip":       "203.0.113.99",
+			},
+			remote: "198.51.100.10:1234",
+			want:   "198.51.100.10",
+		},
+		{
+			name:    "invalid X-Real-Ip falls back to remote address",
+			headers: map[string]string{"X-Real-Ip": "not-an-ip"},
+			remote:  "127.0.0.1:1234",
+			want:    "127.0.0.1",
+		},
+		{
+			name: "X-Forwarded-For all private without X-Real-Ip falls back to remote",
+			headers: map[string]string{
+				"X-Forwarded-For": "10.0.0.5, 172.16.0.2",
+			},
+			remote: "127.0.0.1:1234",
+			want:   "127.0.0.1",
+		},
 	}
 
 	for _, tc := range cases {

@@ -143,6 +143,68 @@ func TestUpdateOnlyTouchesRequestedFields(t *testing.T) {
 	}
 }
 
+func TestNewStorageRejectsLegacyStormDatabase(t *testing.T) {
+	db := newTestDB(t)
+	if err := db.Update(func(tx *bolt.Tx) error {
+		if _, err := tx.CreateBucket([]byte("__storm_db")); err != nil {
+			return err
+		}
+		if _, err := tx.CreateBucket([]byte("User")); err != nil {
+			return err
+		}
+		return nil
+	}); err != nil {
+		t.Fatalf("seed legacy buckets: %v", err)
+	}
+
+	if _, err := NewStorage(db); !errors.Is(err, errLegacyStormDatabase) {
+		t.Fatalf("NewStorage on legacy db = %v, want errLegacyStormDatabase", err)
+	}
+
+	if err := db.View(func(tx *bolt.Tx) error {
+		if tx.Bucket(bucketConfig) != nil {
+			t.Error("legacy database was modified: config bucket was created")
+		}
+		return nil
+	}); err != nil {
+		t.Fatalf("inspect db: %v", err)
+	}
+}
+
+func TestUsernameIndexUpdatedOnRenameAndDelete(t *testing.T) {
+	b := newTestUsersBackend(t)
+
+	u := &users.User{Username: "old", Scope: "/users/old"}
+	if err := b.Save(u); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+
+	if err := b.Update(&users.User{ID: u.ID, Username: "new"}, "Username"); err != nil {
+		t.Fatalf("rename: %v", err)
+	}
+	if _, err := b.GetBy("old"); !errors.Is(err, fberrors.ErrNotExist) {
+		t.Errorf("old username still resolves: %v", err)
+	}
+	if got, err := b.GetBy("new"); err != nil || got.ID != u.ID {
+		t.Errorf("GetBy(new) = %v, %v; want ID %d", got, err, u.ID)
+	}
+
+	other := &users.User{Username: "other", Scope: "/users/other"}
+	if err := b.Save(other); err != nil {
+		t.Fatalf("save other: %v", err)
+	}
+	if err := b.Update(&users.User{ID: other.ID, Username: "new"}, "Username"); !errors.Is(err, fberrors.ErrExist) {
+		t.Errorf("duplicate rename: got %v, want ErrExist", err)
+	}
+
+	if err := b.DeleteByID(u.ID); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if _, err := b.GetBy("new"); !errors.Is(err, fberrors.ErrNotExist) {
+		t.Errorf("deleted username still resolves: %v", err)
+	}
+}
+
 func TestCountAdminsAndDeleteByUsername(t *testing.T) {
 	b := newTestUsersBackend(t)
 

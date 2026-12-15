@@ -65,7 +65,17 @@ func NewHandler(
 	// listing, so GET must be registered for the subtree as well - otherwise
 	// "/api/resources/" falls through to "/" and returns index.html, which the
 	// frontend fails to parse (the "Something really went wrong" banner).
-	r.Handle("GET /api/resources", monkey(resourceGetHandler, "/api/resources"))
+	//
+	// The bare root route must not use stripPrefix's trailing-slash redirect,
+	// because that redirect drops server.BaseURL. Rewrite the path to "/" and
+	// invoke the handler directly instead.
+	resourceRoot := monkey(resourceGetHandler, "")
+	r.Handle("GET /api/resources", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r2 := r.Clone(r.Context())
+		r2.URL.Path = "/"
+		r2.URL.RawPath = ""
+		resourceRoot.ServeHTTP(w, r2)
+	}))
 	r.Handle("GET /api/resources/", monkey(resourceGetHandler, "/api/resources"))
 	r.Handle("DELETE /api/resources/", monkey(resourceDeleteHandler(fileCache), "/api/resources"))
 	r.Handle("POST /api/resources/", monkey(resourcePostHandler(fileCache), "/api/resources"))

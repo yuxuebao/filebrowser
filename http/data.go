@@ -152,20 +152,28 @@ func isPrivateIP(address string) bool {
 }
 
 // clientIPFromRequest derives the client IP for error logging from the
-// request headers and remote address. It accepts only private-network and
-// loopback sources as trusted hops: X-Forwarded-For's first public address
-// wins, then X-Real-Ip, then the connection's remote address.
+// request headers and remote address. Forwarding headers are trusted only when
+// the connection comes from a private-network or loopback address (a local
+// reverse proxy); otherwise the connection's remote address is returned. Among
+// trusted requests, X-Forwarded-For's first public address wins, then a valid
+// X-Real-Ip, then the remote address.
 // NOTE: these headers are client-controlled unless a trusted proxy strips
 // them; the value is used for logging only, never for authorization.
 func clientIPFromRequest(r *http.Request) string {
-	xRealIP := r.Header.Get("X-Real-Ip")
+	remote := r.RemoteAddr
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		remote = host
+	}
+
+	if !isPrivateIP(remote) {
+		return remote
+	}
+
+	xRealIP := strings.TrimSpace(r.Header.Get("X-Real-Ip"))
 	xForwardedFor := r.Header.Get("X-Forwarded-For")
 
 	if xRealIP == "" && xForwardedFor == "" {
-		if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-			return host
-		}
-		return r.RemoteAddr
+		return remote
 	}
 
 	for _, address := range strings.Split(xForwardedFor, ",") {
@@ -174,5 +182,8 @@ func clientIPFromRequest(r *http.Request) string {
 			return address
 		}
 	}
-	return xRealIP
+	if net.ParseIP(xRealIP) != nil {
+		return xRealIP
+	}
+	return remote
 }

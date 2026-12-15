@@ -243,6 +243,10 @@ func getStaticHandlers(store *storage.Storage, server *settings.Server, assetsFs
 		}
 		defer f.Close()
 
+		// The response depends on Accept-Encoding even when the client gets the
+		// identity encoding, so caches must key on it.
+		w.Header().Set("Vary", "Accept-Encoding")
+
 		acceptEncoding := r.Header.Get("Accept-Encoding")
 		if strings.Contains(acceptEncoding, "gzip") {
 			w.Header().Set("Content-Encoding", "gzip")

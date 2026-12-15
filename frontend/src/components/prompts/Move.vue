@@ -18,7 +18,7 @@
       class="card-action"
       style="display: flex; align-items: center; justify-content: space-between"
     >
-      <template v-if="user.perm.create">
+      <template v-if="user?.perm.create">
         <button
           class="button button--flat"
           @click="fileListRef?.createDir()"
@@ -57,6 +57,7 @@
 
 <script setup lang="ts">
 import { computed, inject, ref } from "vue";
+import { storeToRefs } from "pinia";
 import { useRoute, useRouter } from "vue-router";
 import { useFileStore } from "@/stores/file";
 import { useLayoutStore } from "@/stores/layout";
@@ -75,21 +76,25 @@ const layoutStore = useLayoutStore();
 const authStore = useAuthStore();
 
 const fileListRef = ref<InstanceType<typeof FileList> | null>(null);
-const user = authStore.user!;
-const req = fileStore.req!;
+const { user } = storeToRefs(authStore);
 const dest = ref<string | null>(null);
 
-const excludedFolders = computed(() =>
-  fileStore.selected
+const excludedFolders = computed(() => {
+  const req = fileStore.req;
+  if (!req) return [];
+  return fileStore.selected
     .filter((idx) => req.items[idx].isDir)
-    .map((idx) => req.items[idx].url)
-);
+    .map((idx) => req.items[idx].url);
+});
 
 const closeHovers = () => layoutStore.closeHovers();
 
 const move = async (event: Event) => {
   event.preventDefault();
   if (!dest.value) return;
+
+  const req = fileStore.req;
+  if (!req) return;
 
   const items = upload.collectMoveItems(
     fileStore.selected,
@@ -105,7 +110,8 @@ const move = async (event: Event) => {
       .then(() => {
         buttons.success("move");
         fileStore.preselect = removePrefix(items[0].to!);
-        if (user.redirectAfterCopyMove) router.push({ path: dest.value! });
+        if (authStore.user?.redirectAfterCopyMove)
+          router.push({ path: dest.value! });
         else fileStore.reload = true;
       })
       .catch((e) => {

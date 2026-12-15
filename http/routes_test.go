@@ -15,6 +15,11 @@ import (
 // ServeMux route table is exercised end to end after the gorilla/mux migration.
 func newRouteTestHandler(t *testing.T) http.Handler {
 	t.Helper()
+	return newRouteTestHandlerWithBaseURL(t, "")
+}
+
+func newRouteTestHandlerWithBaseURL(t *testing.T, baseURL string) http.Handler {
+	t.Helper()
 	st := epochTestStorage(t)
 	// The index handler asks the store for the configured auther to decide
 	// whether to expose login-page flags; supply a minimal one.
@@ -24,7 +29,7 @@ func newRouteTestHandler(t *testing.T) http.Handler {
 	if err := st.Settings.Save(&settings.Settings{Key: epochTestKey, AuthMethod: fbAuth.MethodProxyAuth}); err != nil {
 		t.Fatalf("save settings: %v", err)
 	}
-	srv := &settings.Server{Root: t.TempDir(), BaseURL: ""}
+	srv := &settings.Server{Root: t.TempDir(), BaseURL: baseURL}
 	// Minimal in-memory asset FS with the index template expected by
 	// handleWithStaticData; the real dist/ assets are not needed for routing.
 	assets := fstest.MapFS{
@@ -101,6 +106,26 @@ func TestRoutesResourcesRootTrailingSlash(t *testing.T) {
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 		if strings.Contains(rec.Body.String(), "window.FileBrowser") {
 			t.Fatalf("GET %s fell through to SPA index instead of the resources handler", path)
+		}
+	}
+}
+
+// The bare root route used to redirect through stripPrefix, dropping BaseURL
+// from the Location header. It must serve the root listing directly.
+func TestRoutesResourcesRootPreservesBaseURL(t *testing.T) {
+	h := newRouteTestHandlerWithBaseURL(t, "/fb")
+
+	for _, path := range []string{"/fb/api/resources", "/fb/api/resources/"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code == http.StatusMovedPermanently {
+			t.Fatalf("GET %s redirected to %q", path, rec.Header().Get("Location"))
+		}
+		if loc := rec.Header().Get("Location"); loc != "" {
+			t.Fatalf("GET %s unexpected Location %q", path, loc)
+		}
+		if strings.Contains(rec.Body.String(), "window.FileBrowser") {
+			t.Fatalf("GET %s fell through to SPA index", path)
 		}
 	}
 }
