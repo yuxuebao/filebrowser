@@ -57,7 +57,7 @@ python3 scripts/check-doc-sync.py --strict
 - ❌ 严禁使用 `git push --force` 覆盖远端分支历史。
 - ❌ 严禁为跳过报错而禁用测试、注释 Lint 规则或降级核心依赖版本。
 - ❌ 严禁提交 `deploy/`、`deploy-local.sh`、`deploy-release.sh`、`/scripts/` 下的本地私有部署脚本或个人环境信息。
-- ❌ 严禁提交 `.workbuddy/memory/` 下的个人会话记忆（团队经验写入 `docs/lessons.md`）。
+- ❌ 严禁提交 `.workbuddy-ai/`、`.workbuddy/` 等 Coding Agent 本机会话数据目录下的任何文件（整目录不入库；团队经验写入 `docs/lessons.md`）。
 - ❌ 严禁在未同步更新文档的情况下修改对外暴露的 API、CLI 参数或配置项。
 
 ## 6. 经验沉淀闭环（强制要求）
@@ -72,6 +72,6 @@ python3 scripts/check-doc-sync.py --strict
 
 - **先读后写**：开始任务前阅读 `AGENTS.md`、`docs/lessons.md`、`docs/adr/` 与相关模块代码；PR 标题遵循 Conventional Commits（`lint-pr` 工作流会校验）。
 - **并行开发**：同一机器并行任务使用独立分支 + `git worktree` 独立目录，避免互相覆盖工作区与依赖缓存。
-- **PR 交接单**：必须按 `.github/PULL_REQUEST_TEMPLATE.md` 填写并勾选实际完成的验证项，`.github/workflows/agent-pr-gate.yml` 会做硬性门禁。
-- **本地语义 Review**：由 WorkBuddy 按 `.workbuddy/skills/pr-review/SKILL.md` 执行，结论与修改建议（含文件行号）回写到 PR 评论。
-- **记忆分工**：团队共享经验进 `docs/lessons.md` / `docs/adr/`；个人会话记忆留在 `.workbuddy/memory/`，不提交版本库。
+- **PR 交接单**：人工 PR 必须按 `.github/PULL_REQUEST_TEMPLATE.md` 填写并勾选实际完成的验证项（纯文档/配置变更勾选「不适用」并写明依据），`.github/workflows/agent-pr-gate.yml` 会做硬性门禁；机器人 PR（Bot 作者或 `dependabot/*`、`renovate/*` 分支）跳过命名与交接单检查，草稿 PR 转为 ready for review 后再校验。
+- **本地语义 Review**：由 WorkBuddy 按 `docs/skills/pr-review/SKILL.md` 执行（技能源文件入库，使用时复制到本机 `.workbuddy/skills/pr-review/`），结论与修改建议（含文件行号）回写到 PR 评论，回评后执行 `gh pr edit <PR> --remove-label needs:review` 移除待审标签。
+- **记忆分工**：团队共享经验进 `docs/lessons.md` / `docs/adr/`；个人会话记忆与本地技能留在本机会话目录（`.workbuddy-ai/`、`.workbuddy/`），整目录不提交版本库。

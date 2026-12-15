@@ -12,10 +12,13 @@
 
 ## 验证与测试结果
 
+> 机器人 PR（Bot 作者或 `dependabot/*`、`renovate/*` 分支）由门禁跳过本章节检查；人工 PR 必须填写。正文由系统生成时，可由维护者或 Coding Agent 按本模板补全。
+
 - [ ] 后端检查通过：`go vet ./...` 与 `go test -race ./...`
 - [ ] 前端检查通过：`pnpm run typecheck`、`pnpm run lint`、`pnpm run check:i18n`、`pnpm run test:coverage`
 - [ ] 构建验证通过（前端先 `pnpm run build`，再 `go build ./...` 或 `task build`）
 - [ ] 文档同步检查通过：`python3 scripts/check-doc-sync.py --strict`
+- [ ] 【不适用】本次变更无需或无法在本地运行上述验证（如纯文档/配置、自动化生成的依赖升级），依据见下方说明
 - **验证命令与关键输出**:
   ```text
   [贴入关键测试通过的命令行输出摘要]

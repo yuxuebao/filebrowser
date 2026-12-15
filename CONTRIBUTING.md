@@ -129,14 +129,16 @@ A `pre-push` hook under `.githooks/` (enabled via `git config core.hooksPath .gi
 
 ## AI agent collaboration
 
-All coding agents (WorkBuddy, Claude Code, Codex, Copilot, Cursor, ...) must read [`AGENTS.md`](AGENTS.md) and [`docs/lessons.md`](docs/lessons.md) before changing code. Shared team lessons go to `docs/lessons.md`, architecture decisions to `docs/adr/`; personal session memory stays in `.workbuddy/memory/` and is never committed.
+All coding agents (WorkBuddy, Claude Code, Codex, Copilot, Cursor, ...) must read [`AGENTS.md`](AGENTS.md) and [`docs/lessons.md`](docs/lessons.md) before changing code. Shared team lessons go to `docs/lessons.md`, architecture decisions to `docs/adr/`; personal session data and local skills stay in `.workbuddy-ai/` or `.workbuddy/` and those directories are ignored as a whole — never committed.
 
-- PRs are gated by `.github/workflows/agent-pr-gate.yml`:
-  - branch prefix check (`feat/`, `fix/`, `docs/`, `chore/`, `refactor/`, `test/`, `ci/`, `perf/`; `dependabot/*` is exempt);
-  - warning when an existing file under `docs/adr/` is modified, deleted, or renamed (adding a new ADR or updating `docs/adr/README.md` is normal and does not warn);
-  - required headings in `.github/PULL_REQUEST_TEMPLATE.md` (`变更摘要`, `验证与测试结果`, `经验沉淀`, `风险提示与交接说明`) matched as actual Markdown headings, with at least one verification checkbox checked under `验证与测试结果`.
-- The gate posts a deterministic handoff report as a PR comment (updated in place on later pushes). For fork PRs, where the token is read-only and commenting fails, the same report is written to the Actions job summary instead.
-- Semantic review is done locally by WorkBuddy following `.workbuddy/skills/pr-review/SKILL.md`, then posted back with `gh pr comment`.
+- PRs are gated by `.github/workflows/agent-pr-gate.yml` (deterministic only, no external LLM):
+  - **Branch prefix** (`feat/`, `fix/`, `docs/`, `chore/`, `refactor/`, `test/`, `ci/`, `perf/`, `build/`) is a yellow warning only, never blocking; bot PRs (`author.type == "Bot"` or `dependabot/*` / `renovate/*` branches) skip the branch and handoff checks.
+  - **ADR warning**: modifying, deleting or renaming an existing file under `docs/adr/` emits a warning (adding a new ADR or updating `docs/adr/README.md` is normal and does not warn).
+  - **Handoff form**: `.github/PULL_REQUEST_TEMPLATE.md` sections (`变更摘要`, `验证与测试结果`, `经验沉淀`, `风险提示与交接说明`) must be present as real Markdown headings and non-empty; at least one verification checkbox must be ticked outside code fences; ticking only `不适用` requires a written justification of at least 8 characters. Missing sections, empty sections, unticked boxes, `不适用` without justification, or a `pathRules` mismatch fail the gate.
+  - **Draft PRs** skip the whole gate; marking the PR ready for review re-triggers it (`ready_for_review` is in the event types).
+- `handoff-report` posts one deterministic handoff comment (hidden marker, updated in place, including switching between passed / failed), records the PR body SHA-256 prefix (12 hex) and adds the `needs:review` label when the gate passes for a human PR; the label is removed when the gate fails. For fork PRs the token is read-only and the report falls back to the Actions job summary.
+- **Required check and admin bypass**: the `develop` and `master` branches are protected by a ruleset that requires the `1. 硬性规则与 PR 模板检查` status check. Because this fork allows the maintainer to push directly to `develop` / `master` (releases are cut from `master`), the repository admin role (`RepositoryRole:5`) has `bypass_mode: always`; the trade-off is that PRs merged by an admin are not blocked by a red gate check, so maintainers must still wait for the green check before merging. `Require branches to be up to date` is intentionally off to avoid invalidating every open PR on each direct push.
+- Semantic review is done locally by WorkBuddy following [`docs/skills/pr-review/SKILL.md`](docs/skills/pr-review/SKILL.md) (copy the skill file into your local `.workbuddy/skills/pr-review/` directory to install it), posted back with `gh pr comment`, then remove the label with `gh pr edit <PR_NUMBER> --remove-label needs:review`.
 
 ## Documentation
 

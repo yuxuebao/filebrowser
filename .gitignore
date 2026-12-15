@@ -52,6 +52,6 @@ Dockerfile.dev
 __pycache__/
 *.pyc
 
-# WorkBuddy project data (session memory, local agent state)
+# WorkBuddy project data (session memory, local agent state): whole directories, never committed
 .workbuddy-ai/
-.workbuddy/memory/
+.workbuddy/

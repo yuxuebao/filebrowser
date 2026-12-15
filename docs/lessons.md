@@ -24,3 +24,8 @@
 - **现象**: 代码修复完成，但相关用户文档未同步。
 - **根因**: 代码路径到文档的映射没有自动校验。
 - **解决方案**: 推送前执行 `python3 scripts/check-doc-sync.py --strict`；新模块需在脚本 `DOC_MAP` 中登记对应文档。
+
+### [2026-12-15] `.workbuddy/` 只忽略 `memory/` 导致技能文件被误提交
+- **现象**: `.gitignore` 仅写 `.workbuddy/memory/`，`git add` 时 `.workbuddy/skills/pr-review/SKILL.md` 进入版本库。
+- **根因**: Coding Agent 本机会话目录未整目录忽略，且技能源文件被放进了不入库的目录。
+- **解决方案**: `.gitignore` 写 `.workbuddy-ai/` 与 `.workbuddy/` 整目录规则；技能源文件放 `docs/skills/`，本机复制到技能目录使用。
