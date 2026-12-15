@@ -127,6 +127,13 @@ It maps changed code paths to the docs that describe their user-visible behavior
 
 A `pre-push` hook under `.githooks/` (enabled via `git config core.hooksPath .githooks`) runs the check automatically and prints a warning; it does not block the push. When you add a new code module, extend `DOC_MAP` in `scripts/check-doc-sync.py` with the docs that module affects.
 
+## AI agent collaboration
+
+All coding agents (WorkBuddy, Claude Code, Codex, Copilot, Cursor, ...) must read [`AGENTS.md`](AGENTS.md) and [`docs/lessons.md`](docs/lessons.md) before changing code. Shared team lessons go to `docs/lessons.md`, architecture decisions to `docs/adr/`; personal session memory stays in `.workbuddy/memory/` and is never committed.
+
+- PRs are gated by `.github/workflows/agent-pr-gate.yml`: branch prefix check (`feat/`, `fix/`, `docs/`, `chore/`, `refactor/`, `test/`, `ci/`, `perf/`; `dependabot/*` is exempt), ADR-change warning, and required sections in `.github/PULL_REQUEST_TEMPLATE.md`.
+- Semantic review is done locally by WorkBuddy following `.workbuddy/skills/pr-review/SKILL.md`, then posted back with `gh pr comment`.
+
 ## Documentation
 
 Documentation lives in [`docs`](docs) as plain Markdown and is no longer built into a site. The command line reference in [`docs/cli`](docs/cli) is generated from the commands themselves:

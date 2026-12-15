@@ -1,0 +1,26 @@
+# 项目踩坑与经验库 (Lessons Learned)
+
+> 本文件由开发者与各 Coding Agent（含 WorkBuddy）共同维护。
+> 新增条目请按【现象 → 根因 → 解决方案】精简记录（每条不超过 5 行）。
+> 个人会话记忆请写入 `.workbuddy/memory/`，不要写到这里。
+> 架构级决策请写入 `docs/adr/`，这里只记录可复用的踩坑经验。
+
+### [2026-12-10] 前端构建顺序导致后端路由全 404
+- **现象**: `go build` 成功，但所有非 API 路由返回 404。
+- **根因**: `frontend/assets.go` 用 `embed` 打包 `frontend/dist/*`，dist 为空时二进制内没有 `index.html`。
+- **解决方案**: 先在 `frontend/` 执行 `pnpm run build` 再 `go build`，或直接使用 `task build`。
+
+### [2026-12-10] Windows 与 Linux 路径/符号链接测试行为不一致
+- **现象**: 同一提交在 Ubuntu 通过、在 Windows 失败（或相反）。
+- **根因**: `filepath.Join`、符号链接解析、盘符根与 `exec.Command` 行为存在平台差异。
+- **解决方案**: 不要当作 flaky 重跑；按平台语义检查代码，CI 两端都需通过。
+
+### [2026-12-10] pnpm 10 默认拦截依赖构建脚本
+- **现象**: 安装依赖后部分包缺少构建产物。
+- **根因**: pnpm 10 默认不执行依赖的 install 脚本。
+- **解决方案**: 在 `frontend/package.json` 的 `pnpm.onlyBuiltDependencies` 中显式放行需要的包，不要全局关闭校验。
+
+### [2026-12-10] 改动代码后推送前发现文档缺口
+- **现象**: 代码修复完成，但相关用户文档未同步。
+- **根因**: 代码路径到文档的映射没有自动校验。
+- **解决方案**: 推送前执行 `python3 scripts/check-doc-sync.py --strict`；新模块需在脚本 `DOC_MAP` 中登记对应文档。

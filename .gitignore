@@ -54,3 +54,4 @@ __pycache__/
 
 # WorkBuddy project data (session memory, local agent state)
 .workbuddy-ai/
+.workbuddy/memory/

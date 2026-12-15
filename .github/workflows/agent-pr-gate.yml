@@ -1,0 +1,167 @@
+name: Agent PR Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+# 最小权限：只读代码、仅允许写 PR 评论；不配置任何外部 LLM Secret/Variable
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: agent-pr-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # =================================================================
+  # 第一阶段：硬性规范与交接单完整性门禁（零外部依赖）
+  # =================================================================
+  rule-gatekeeper:
+    name: 1. 硬性规则与 PR 模板检查
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 检查分支命名与红线文件
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          echo "当前源分支: $HEAD_REF"
+
+          # 1. 检查分支前缀是否符合 Conventional 规范（dependabot 分支放行）
+          if printf '%s' "$HEAD_REF" | grep -Eq '^dependabot/'; then
+            echo "dependabot 分支，跳过命名检查"
+          elif ! printf '%s' "$HEAD_REF" | grep -Eq '^(feat|fix|docs|chore|refactor|test|ci|perf)/.+'; then
+            echo "::error::分支名 '$HEAD_REF' 不符合规范！必须以 feat/、fix/、docs/、chore/、refactor/、test/、ci/ 或 perf/ 开头。"
+            exit 1
+          fi
+
+          # 2. 检查是否修改了只读的架构决策记录 (docs/adr/)
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          if printf '%s\n' "$CHANGED_FILES" | grep -Eq '^docs/adr/'; then
+            echo "::warning::检测到修改了 docs/adr/ 下的架构决策文件，请确认已获得人工架构师授权！"
+          fi
+
+      - name: 检查 PR 交接单是否按模板填写
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const body = context.payload.pull_request.body || '';
+            const requiredSections = ['变更摘要', '验证与测试结果', '经验沉淀'];
+            const missing = requiredSections.filter((section) => !body.includes(section));
+
+            if (missing.length > 0) {
+              core.setFailed(`PR 描述缺少必要的交接模块: ${missing.join(', ')}。请严格使用 .github/PULL_REQUEST_TEMPLATE.md 模板填写。`);
+              return;
+            }
+            if (!body.includes('- [x]') && !body.includes('- [X]')) {
+              core.setFailed('PR 交接单中未勾选任何验证或自检复选框（请将对应项改为 [x]）。');
+            }
+
+  # =================================================================
+  # 第二阶段：生成确定性交接报告，提示 WorkBuddy 接手语义 Review
+  # =================================================================
+  handoff-report:
+    name: 2. 变更摘要与 WorkBuddy 交接提示
+    needs: rule-gatekeeper
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 生成变更统计
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --stat "$BASE_SHA...$HEAD_SHA" -- . \
+            ':!frontend/pnpm-lock.yaml' ':!go.sum' > pr_stat.txt
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" -- . \
+            ':!frontend/pnpm-lock.yaml' ':!go.sum' > changed_files.txt
+
+      - name: 发布/更新交接评论
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- workbuddy-pr-handoff -->';
+            const read = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim() : '');
+            const files = read('changed_files.txt').split('\n').filter(Boolean);
+            // 评论体积有上限：统计与文件清单超长时截断并显式标注。
+            const MAX_STAT = 4000;
+            const MAX_FILES = 100;
+            const rawStat = read('pr_stat.txt');
+            const stat = rawStat.length > MAX_STAT
+              ? `${rawStat.slice(0, MAX_STAT)}\n...（统计过长，已截断，共 ${files.length} 个文件）`
+              : rawStat;
+            const listedFiles = files.slice(0, MAX_FILES)
+              .map((file) => `- \`${file}\``)
+              .concat(files.length > MAX_FILES ? [`- ...（其余 ${files.length - MAX_FILES} 个文件省略）`] : []);
+            const pr = context.payload.pull_request;
+
+            const body = [
+              marker,
+              '### Agent PR 门禁交接报告',
+              '',
+              '硬性规则检查（分支命名 / ADR 提醒 / 交接单完整性）已通过。',
+              '',
+              `- 源分支：\`${pr.head.ref}\` → 目标分支：\`${pr.base.ref}\``,
+              `- 变更文件数：${files.length}`,
+              '',
+              '#### 变更统计',
+              '```text',
+              stat || '（无文本差异）',
+              '```',
+              '',
+              '#### 变更文件',
+              ...(listedFiles.length > 0 ? listedFiles : ['（无）']),
+              '',
+              '#### 下一步：WorkBuddy 语义 Review',
+              '请在本地工作区按 `.workbuddy/skills/pr-review/SKILL.md` 执行审查：',
+              '1. 读取 `AGENTS.md`、`docs/lessons.md`、`docs/adr/` 与 PR 交接单；',
+              `2. 运行 \`gh pr diff ${pr.number}\` 获取完整 Diff；`,
+              '3. 按「红线合规 / 历史经验防复发 / 架构决策一致 / 交接单一致 / 潜在 Bug」输出结论（✅ 通过 / ⚠️ 建议修改 / ❌ 拒绝合并）；',
+              `4. 用 \`gh pr comment ${pr.number} --body-file review.md\` 回写审查意见。`,
+              '',
+              '---',
+              '*本报告由 GitHub Actions 确定性生成，未调用任何外部 LLM 服务。*',
+            ].join('\n');
+
+            try {
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+              });
+              const existing = comments.find((comment) => comment.body && comment.body.includes(marker));
+
+              if (existing) {
+                await github.rest.issues.updateComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: existing.id,
+                  body,
+                });
+              } else {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: pr.number,
+                  body,
+                });
+              }
+            } catch (err) {
+              // fork PR 的 GITHUB_TOKEN 为只读，写评论会失败；不阻断流水线，由维护者本地 Review。
+              core.warning(`无法写入 PR 评论（可能来自 fork 的只读令牌）: ${err.message}`);
+            }

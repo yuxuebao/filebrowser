@@ -1,6 +1,7 @@
 # CLAUDE.md
 
 Guidance for Claude when working in this repository (File Browser, `filebrowser/filebrowser`).
+请同时遵循根目录 `AGENTS.md` 的协作契约，并在修改代码前阅读 `docs/lessons.md`。
 
 ## Repo orientation
 
