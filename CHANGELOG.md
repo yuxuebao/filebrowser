@@ -2,9 +2,36 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
-## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.64.2...develop)
+## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.64.3...develop)
 
-Work on `develop` since `v2.64.2`. This section will become the next `2.64.x` release.
+Work on `develop` since `v2.64.3`. This section will become the next `2.64.x` release.
+
+## [2.64.3](https://github.com/yuxuebao/filebrowser/compare/v2.64.2...v2.64.3) (2026-12-15)
+
+Patch release on top of `v2.64.2`, collecting the fixes from a full code review of
+the fork. No configuration or database changes: existing bbolt databases are
+upgraded in place, and the new username index is rebuilt on startup.
+
+### Bug Fixes
+
+- The Shell panel could not be opened: `Shell.vue` copied `layoutStore.showShell` into a plain variable, so toggling the store never updated the component. It now reads the state through `storeToRefs`.
+- Prompt modals kept under `<keep-alive>` (`Copy`, `Move`, `Rename`, `Delete`, `CurrentPassword`, `ResolveConflict`) snapshotted Pinia state once at setup; reusing a modal could act on stale `req`, user, selection or prompt data. They now read reactive store state, and transient form state is reset on activation.
+- Expired or revoked tokens could trigger a token renewal before the 401 logout path, so a token rejected by epoch mismatch left the session stuck instead of logging out. The server now sets `X-Renew-Token` only after user/epoch validation, and `fetchURL` checks the response status before renewing, logs out on 401, and no longer sends `X-Auth` when `auth=false`.
+- `users.Storage.Update` could overwrite a concurrent `TokenEpoch` bump (password change or session revocation) because it read and rewrote the user without the epoch mutex. It now holds the lock across the read/merge/write.
+- `GET /api/resources` used the prefix handler's trailing-slash redirect, which dropped `BaseURL`; the bare route now rewrites the path and calls the handler directly.
+- Gzip static responses now include `Vary: Accept-Encoding` for both compressed and identity responses.
+- `clientIPFromRequest` trusted `X-Forwarded-For` / `X-Real-Ip` even for public direct connections, contradicting its documentation. Forwarding headers are now only honored when the connection comes from a private or loopback address, and `X-Real-Ip` is validated as an IP.
+- The `nl-be` locale branch in frontend locale detection was unreachable because `/^nl\b/` matched first; it is now checked before `nl`.
+- Redis upload cache kept shadow entries and timers forever when Redis lookups stayed inconclusive. Inconclusive lookups are now capped (default 20 retries) while still failing closed, and the counter resets on success or `Touch`.
+- Opening a legacy storm/v3 database with the bbolt storage could partially write to it before failing. `NewStorage` now refuses storm buckets before writing anything.
+
+### Performance
+
+- Bolt user lookups by ID now read the primary key directly instead of scanning and JSON-decoding the whole `users` bucket on every authenticated request. Username lookups use a maintained `usernames` index (rebuilt automatically for existing databases), and `GetByScope` stops at the first match.
+
+### Tests
+
+- Added coverage for the rejected-token renew header, user index maintenance on rename/delete, legacy database rejection, `Vary: Accept-Encoding`, client IP trust rules, `BaseURL` handling for `/api/resources`, and Redis upload-cache retry cleanup.
 
 ## [2.64.2](https://github.com/yuxuebao/filebrowser/compare/v2.64.1...v2.64.2) (2026-12-14)
 
