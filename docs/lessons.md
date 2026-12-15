@@ -29,3 +29,8 @@
 - **现象**: `.gitignore` 仅写 `.workbuddy/memory/`，`git add` 时 `.workbuddy/skills/pr-review/SKILL.md` 进入版本库。
 - **根因**: Coding Agent 本机会话目录未整目录忽略，且技能源文件被放进了不入库的目录。
 - **解决方案**: `.gitignore` 写 `.workbuddy-ai/` 与 `.workbuddy/` 整目录规则；技能源文件放 `docs/skills/`，本机复制到技能目录使用。
+
+### [2026-12-15] PR 模板与门禁章节解析需同步演进
+- **现象**: PR 模板标题改为中英双语或勾选文案改为「不适用 / N/A」后，若门禁的 `sectionSpecs`/关键字未同步，合法 PR 会被误判缺章节或无依据。
+- **根因**: 门禁按标题精确匹配（允许尾部括号说明）与关键字正则判定，模板与脚本是两份独立文本。
+- **解决方案**: 修改 `.github/PULL_REQUEST_TEMPLATE.md` 时同步检查 `agent-pr-gate.yml` 的 `sectionSpecs`、`isNotApplicable` 关键字，并用 dry-run 覆盖中英文样例。
