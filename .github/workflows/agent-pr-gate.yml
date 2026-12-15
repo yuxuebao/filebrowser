@@ -58,13 +58,28 @@ jobs:
           #    新增 ADR 与更新 README 属于正常流程，仅对已有 ADR 的修改/删除/重命名发出提醒。
           #    用 --name-status 而非 pathspec，才能捕获「把 ADR 重命名/移出 docs/adr/」的情况：
           #    rename 的 --name-only 只输出新路径，若新路径已在目录外就会被 pathspec 过滤掉。
-          MODIFIED_ADRS=$(git diff --name-status --diff-filter=MDR "$BASE_SHA...$HEAD_SHA" -- \
-            | awk -F '\t' '
-                $1 ~ /^R/ && $2 ~ /^docs\/adr\// && $2 != "docs/adr/README.md" { print $2 }
-                ($1 == "M" || $1 == "D") && $2 ~ /^docs\/adr\// && $2 != "docs/adr/README.md" { print $2 }
-              ' | sort -u || true)
+          #    合规取代：修改已有 ADR 且新增行包含「被 ADR-NNNN 取代」标注时不告警；
+          #    删除、移出目录或未加取代标注的改写仍告警。
+          ADR_SUPERSEDE_RE='^\+.*被 ADR-[0-9]+ 取代'
+          MODIFIED_ADRS=""
+          while IFS=$'\t' read -r ADR_STATUS ADR_OLD ADR_NEW; do
+            [ -n "$ADR_STATUS" ] || continue
+            # M/D 的路径在第 2 列；rename 用旧路径判断，才能捕获移出 docs/adr/ 的情况
+            ADR_PATH="$ADR_OLD"
+            case "$ADR_PATH" in
+              docs/adr/README.md) continue ;;
+              docs/adr/*) ;;
+              *) continue ;;
+            esac
+            if [ "$ADR_STATUS" = "M" ] && git diff --unified=0 "$BASE_SHA...$HEAD_SHA" -- "$ADR_PATH" | grep -Eq "$ADR_SUPERSEDE_RE"; then
+              echo "跳过 ADR 告警：$ADR_PATH 已按规范标注被新 ADR 取代"
+              continue
+            fi
+            MODIFIED_ADRS="$MODIFIED_ADRS $ADR_PATH"
+          done <<< "$(git diff --name-status --diff-filter=MDR "$BASE_SHA...$HEAD_SHA" --)"
           if [ -n "$MODIFIED_ADRS" ]; then
-            echo "::warning::检测到修改/删除/移出了已有的 docs/adr/ 架构决策文件（按规范给旧 ADR 标注「被 ADR-XXXX 取代」也会触发本提示），请确认已获得人工架构师授权：$(printf '%s' "$MODIFIED_ADRS" | tr '\n' ' ')"
+            MODIFIED_ADRS=$(printf '%s\n' $MODIFIED_ADRS | sort -u | tr '\n' ' ')
+            echo "::warning::检测到修改/删除/移出了已有的 docs/adr/ 架构决策文件（已按规范标注「被 ADR-NNNN 取代」的修改除外），请确认已获得人工架构师授权：$MODIFIED_ADRS"
           fi
 
           # 3. 导出改动文件清单，供交接单的验证项路径联动使用
@@ -77,6 +92,8 @@ jobs:
         with:
           script: |
             const fs = require('fs');
+            // 可按仓库调整的配置项
+            const MIN_JUSTIFICATION_LENGTH = 8;
             const pr = context.payload.pull_request;
             const body = pr.body || '';
 
@@ -167,12 +184,12 @@ jobs:
             const verificationBlock = findBlock(verificationSpec);
             const ticked = verificationBlock.checked.filter((line) => /^\s*-\s*\[[xX]\]/.test(line));
             if (ticked.length === 0) {
-              core.setFailed('PR 交接单的「验证与测试结果」中未勾选任何已完成的验证项（请将对应项改为 [x]；代码块里的 [x] 不算）。若本次变更无需或无法在本地运行验证（纯文档、配置等），请勾选模板中的「不适用」项并在下方写明依据或 CI 结果链接。');
+              core.setFailed('PR 交接单的「验证与测试结果」中未勾选任何已完成的验证项（请将对应项改为 [x]；代码块里的 [x] 不算）。若本次变更无需或无法在本地运行验证（纯文档、配置等），请勾选模板中的「不适用 / N/A」项并在下方写明依据或 CI 结果链接。');
               return;
             }
 
-            // 勾选「不适用」时，必须在验证章节下方写出依据（排除复选框、围栏、引用提示与模板占位符）。
-            const isNotApplicable = ticked.some((line) => line.includes('不适用'));
+            // 勾选「不适用 / N/A / not applicable」时，必须在验证章节下方写出依据（排除复选框、围栏、引用提示与模板占位符）。
+            const isNotApplicable = ticked.some((line) => /(不适用|N\/A|not applicable)/i.test(line));
             if (isNotApplicable) {
               const justification = verificationBlock.lines
                 .filter((line) => !/^\s*-\s*\[[ xX]\]/.test(line))
@@ -183,8 +200,8 @@ jobs:
                 .replace(/<!--[\s\S]*?-->/g, '')
                 .replace(/\[贴入[^\]]*\]/g, '')
                 .trim();
-              if (justification.length < 8) {
-                core.setFailed('PR 交接单勾选了「不适用」，但未在验证章节下方写明依据（至少 8 个字符的说明或 CI 结果链接）。');
+              if (justification.length < MIN_JUSTIFICATION_LENGTH) {
+                core.setFailed(`PR 交接单勾选了「不适用」，但未在验证章节下方写明依据（至少 ${MIN_JUSTIFICATION_LENGTH} 个字符的说明或 CI 结果链接）。`);
                 return;
               }
             }
@@ -255,9 +272,12 @@ jobs:
           script: |
             const fs = require('fs');
             const crypto = require('crypto');
+            // 可按仓库调整的配置项
             const marker = '<!-- coding-agent-pr-handoff -->';
+            const NEEDS_REVIEW_LABEL = 'needs:review';
             const gatePassed = process.env.GATE_RESULT === 'success';
             const isBot = process.env.IS_BOT === 'true';
+            const action = context.payload.action;
             const read = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim() : '');
             const files = read('changed_files.txt').split('\n').filter(Boolean);
             // 行内代码需要选择比内容中反引号串更长的围栏，避免破坏 Markdown 结构。
@@ -341,6 +361,9 @@ jobs:
                 comment.body &&
                 comment.body.includes(marker)
               );
+              // 标题编辑等不改变正文摘要的 edited 事件：此前已通过且摘要一致时不重新打 needs:review
+              const previousBody = existing && existing.body ? existing.body : '';
+              const sameDigestAlreadyPassed = previousBody.includes(bodyDigest) && previousBody.includes('✅ 通过');
 
               if (existing) {
                 await github.rest.issues.updateComment({
@@ -360,12 +383,14 @@ jobs:
 
               // 语义 Review 落点：人工 PR 门禁通过后打上 needs:review，本地 Agent 回评后移除；
               // 门禁失败时移除残留标签；机器人 PR 不进入语义 Review 队列。
-              if (gatePassed && !isBot) {
+              // edited 事件仅在正文摘要变化（或此前未通过）时重新打标，避免改标题/错别字把审查后已移除的标签重新打上。
+              const shouldAddLabel = gatePassed && !isBot && !(action === 'edited' && sameDigestAlreadyPassed);
+              if (shouldAddLabel) {
                 await github.rest.issues.addLabels({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   issue_number: pr.number,
-                  labels: ['needs:review'],
+                  labels: [NEEDS_REVIEW_LABEL],
                 });
               } else if (!gatePassed) {
                 try {
@@ -373,7 +398,7 @@ jobs:
                     owner: context.repo.owner,
                     repo: context.repo.repo,
                     issue_number: pr.number,
-                    name: 'needs:review',
+                    name: NEEDS_REVIEW_LABEL,
                   });
                 } catch (err) {
                   // 标签本就不存在时 GitHub 返回 404，忽略即可
