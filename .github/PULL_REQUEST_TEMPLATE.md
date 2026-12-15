@@ -2,13 +2,17 @@
 
 - **关联 Issue**: Closes #[填写 Issue 编号]
 - **执行角色/Agent**: [例如：WorkBuddy / 开发者名称]
-- **变更类型**: [ ] 新功能 (feat) | [ ] Bug 修复 (fix) | [ ] 重构 (refactor) | [ ] 文档/配置 (docs/chore)
+- **变更类型**:
+  - [ ] 新功能 (feat)
+  - [ ] Bug 修复 (fix)
+  - [ ] 重构 (refactor)
+  - [ ] 文档/配置 (docs/chore)
 - **核心改动说明**:
   - [简述修改了哪个模块、解决了什么问题]
 
 ## 验证与测试结果
 
-- [ ] 后端检查通过：`go vet ./...` 与 `go test --race ./...`
+- [ ] 后端检查通过：`go vet ./...` 与 `go test -race ./...`
 - [ ] 前端检查通过：`pnpm run typecheck`、`pnpm run lint`、`pnpm run check:i18n`、`pnpm run test:coverage`
 - [ ] 构建验证通过（前端先 `pnpm run build`，再 `go build ./...` 或 `task build`）
 - [ ] 文档同步检查通过：`python3 scripts/check-doc-sync.py --strict`

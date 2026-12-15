@@ -45,9 +45,11 @@ jobs:
           fi
 
           # 2. 检查是否修改了只读的架构决策记录 (docs/adr/)
-          CHANGED_FILES=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
-          if printf '%s\n' "$CHANGED_FILES" | grep -Eq '^docs/adr/'; then
-            echo "::warning::检测到修改了 docs/adr/ 下的架构决策文件，请确认已获得人工架构师授权！"
+          #    新增 ADR 与更新 README 属于正常流程，仅对已有 ADR 的修改/删除/重命名发出提醒。
+          MODIFIED_ADRS=$(git diff --name-status --diff-filter=MDR "$BASE_SHA...$HEAD_SHA" -- docs/adr/ \
+            | awk '{print $2}' | grep -Ev '^docs/adr/README\.md$' || true)
+          if [ -n "$MODIFIED_ADRS" ]; then
+            echo "::warning::检测到修改了已有的 docs/adr/ 架构决策文件，请确认已获得人工架构师授权：$(printf '%s' "$MODIFIED_ADRS" | tr '\n' ' ')"
           fi
 
       - name: 检查 PR 交接单是否按模板填写
@@ -55,15 +57,37 @@ jobs:
         with:
           script: |
             const body = context.payload.pull_request.body || '';
-            const requiredSections = ['变更摘要', '验证与测试结果', '经验沉淀'];
-            const missing = requiredSections.filter((section) => !body.includes(section));
 
+            // 按二级/三级标题切分，只匹配真正的标题行，避免正文或代码块中的同名文字蒙混过关。
+            const sections = new Map();
+            let current = null;
+            for (const line of body.split(/\r?\n/)) {
+              const heading = line.match(/^#{2,3}\s+(.+?)\s*#*\s*$/);
+              if (heading) {
+                current = heading[1].trim();
+                sections.set(current, []);
+              } else if (current !== null) {
+                sections.get(current).push(line);
+              }
+            }
+
+            const findSection = (name) => {
+              for (const [title, lines] of sections) {
+                if (title.includes(name)) return lines.join('\n');
+              }
+              return null;
+            };
+
+            const requiredSections = ['变更摘要', '验证与测试结果', '经验沉淀'];
+            const missing = requiredSections.filter((section) => findSection(section) === null);
             if (missing.length > 0) {
               core.setFailed(`PR 描述缺少必要的交接模块: ${missing.join(', ')}。请严格使用 .github/PULL_REQUEST_TEMPLATE.md 模板填写。`);
               return;
             }
-            if (!body.includes('- [x]') && !body.includes('- [X]')) {
-              core.setFailed('PR 交接单中未勾选任何验证或自检复选框（请将对应项改为 [x]）。');
+
+            const verification = findSection('验证与测试结果');
+            if (!/^\s*-\s*\[[xX]\]/m.test(verification)) {
+              core.setFailed('PR 交接单的「验证与测试结果」中未勾选任何已完成的验证项（请将对应项改为 [x]）。');
             }
 
   # =================================================================
@@ -98,6 +122,13 @@ jobs:
             const marker = '<!-- workbuddy-pr-handoff -->';
             const read = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim() : '');
             const files = read('changed_files.txt').split('\n').filter(Boolean);
+            // 行内代码需要选择比内容中反引号串更长的围栏，避免破坏 Markdown 结构。
+            const code = (value) => {
+              const text = String(value).replace(/\r?\n/g, ' ');
+              const runs = text.match(/`+/g) || [];
+              const fence = '`'.repeat(runs.length ? Math.max(...runs.map((run) => run.length)) + 1 : 1);
+              return runs.length ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
+            };
             // 评论体积有上限：统计与文件清单超长时截断并显式标注。
             const MAX_STAT = 4000;
             const MAX_FILES = 100;
@@ -106,7 +137,7 @@ jobs:
               ? `${rawStat.slice(0, MAX_STAT)}\n...（统计过长，已截断，共 ${files.length} 个文件）`
               : rawStat;
             const listedFiles = files.slice(0, MAX_FILES)
-              .map((file) => `- \`${file}\``)
+              .map((file) => `- ${code(file)}`)
               .concat(files.length > MAX_FILES ? [`- ...（其余 ${files.length - MAX_FILES} 个文件省略）`] : []);
             const pr = context.payload.pull_request;
 
@@ -116,7 +147,7 @@ jobs:
               '',
               '硬性规则检查（分支命名 / ADR 提醒 / 交接单完整性）已通过。',
               '',
-              `- 源分支：\`${pr.head.ref}\` → 目标分支：\`${pr.base.ref}\``,
+              `- 源分支：${code(pr.head.ref)} → 目标分支：${code(pr.base.ref)}`,
               `- 变更文件数：${files.length}`,
               '',
               '#### 变更统计',
@@ -137,6 +168,9 @@ jobs:
               '---',
               '*本报告由 GitHub Actions 确定性生成，未调用任何外部 LLM 服务。*',
             ].join('\n');
+
+            // 无论能否写入 PR 评论（fork PR 令牌只读），都把报告写入 Job Summary 作为兜底。
+            await core.summary.addRaw(body).write();
 
             try {
               const comments = await github.paginate(github.rest.issues.listComments, {
@@ -163,5 +197,5 @@ jobs:
               }
             } catch (err) {
               // fork PR 的 GITHUB_TOKEN 为只读，写评论会失败；不阻断流水线，由维护者本地 Review。
-              core.warning(`无法写入 PR 评论（可能来自 fork 的只读令牌）: ${err.message}`);
+              core.warning(`无法写入 PR 评论（可能来自 fork 的只读令牌），完整报告已写入本次 Actions Job Summary: ${err.message}`);
             }
