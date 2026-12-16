@@ -2,9 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
-## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.64.3...develop)
+## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.64.4...develop)
 
-Work on `develop` since `v2.64.3`. This section will become the next `2.64.x` release.
+Work on `develop` since `v2.64.4`. This section will become the next `2.64.x` release.
+
+## [2.64.4](https://github.com/yuxuebao/filebrowser/compare/v2.64.3...v2.64.4) (2026-12-16)
+
+Feature release on top of `v2.64.3`, adding active-passive deployment support:
+a role-gated readiness endpoint, an optional plain-HTTP health listener, and
+online bbolt database snapshots. Existing single-instance deployments remain
+compatible; without `--roleFile`, `/ready` still returns `200`.
 
 ### Features
 
