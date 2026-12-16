@@ -8,12 +8,12 @@
 
 | Item | VPS-A (Active by default) | VPS-B (Standby by default) |
 | --- | --- | --- |
-| Instance | `instance-amd1` | `instance-amd2` |
-| Hostname | `vnic-amd1` | `vnic-amd2` |
-| Public IP | `129.203.199.172` | `129.203.153.15` |
-| Private IP | `10.0.0.185/24` | `10.0.0.84/24` |
+| Instance | `<vps-a-instance>` | `<vps-b-instance>` |
+| Hostname | `<vps-a-hostname>` | `<vps-b-hostname>` |
+| Public IP | `<vps-a-public-ip>` | `<vps-b-public-ip>` |
+| Private IP | `<vps-a-private-ip>/24` | `<vps-b-private-ip>/24` |
 | Shape | `VM.Standard.E2.1.Micro` | `VM.Standard.E2.1.Micro` |
-| Region / AD | `ap-tokyo-1` / `AD-1` | `ap-tokyo-1` / `AD-1` |
+| Region / AD | `<region>` / `<availability-domain>` | `<region>` / `<availability-domain>` |
 | OS / Kernel | Ubuntu 26.04.1 LTS / `7.0.0-1017-oracle` x86_64 | Same |
 | Memory / Swap | 951 MiB / 2 GiB swap | 951 MiB / 2 GiB swap |
 | Root Disk | 45.5G ext4, ~40G available | 45.5G ext4, ~39G available |
@@ -22,20 +22,20 @@
 | Firewall | iptables-nft persisted by `iptables-persistent` | Same |
 | Time sync | chrony active | chrony active |
 
-Both instances are in the same availability domain and the same subnet `subnet-amd1 (10.0.0.0/24)`. This provides host-level active-passive redundancy, not cross-AD disaster recovery.
+Both instances are in the same availability domain and the same subnet `<subnet-name> (<subnet-cidr>)`. This provides host-level active-passive redundancy, not cross-AD disaster recovery.
 
 ### 1.2 Existing Load Balancers
 
 | Resource | Details |
 | --- | --- |
-| OCI Load Balancer | `xray-lb`, public IP `168.110.37.31`, flexible 10 Mbps |
+| OCI Load Balancer | `<lb-name>`, public IP `<lb-public-ip>`, flexible 10 Mbps |
 | LB existing listeners | TCP `443` -> `xray-bs`; TCP `26188` -> `socks5-bs` |
 | LB existing backends | Both VPS private IPs on ports 443 / 26188 |
-| OCI Network Load Balancer | `xray-nlb`, public IP `129.203.132.20`, private IP `10.0.0.225` |
+| OCI Network Load Balancer | `<nlb-name>`, public IP `<nlb-public-ip>`, private IP `<nlb-private-ip>` |
 | NLB existing listeners | TCP `443` and TCP `26188` |
-| Subnet security list | Allows `22`, `443`, ICMP, `10.0.0.0/16` all protocols, Cloudflare ranges to `26188`; after this deployment also `0.0.0.0/0` TCP `8443`; egress all allowed |
+| Subnet security list | Allows `22`, `443`, ICMP, `<vcn-cidr>` all protocols, Cloudflare ranges to `26188`; after this deployment also `0.0.0.0/0` TCP `8443`; egress all allowed |
 
-The OCI subnet default security list must be updated in two ways: add an ingress rule allowing TCP `8443` from `0.0.0.0/0` so public clients can reach the LB/NLB listeners, and keep the existing `10.0.0.0/16` all-protocols rule for LB/NLB health checks and backend traffic to VPS ports `8443` and `8081`. Host iptables must allow `8443` and `8081` from `10.0.0.0/16` before the final DROP rule; do not open `8081` publicly.
+The OCI subnet default security list must be updated in two ways: add an ingress rule allowing TCP `8443` from `0.0.0.0/0` so public clients can reach the LB/NLB listeners, and keep the existing `<vcn-cidr>` all-protocols rule for LB/NLB health checks and backend traffic to VPS ports `8443` and `8081`. Host iptables must allow `8443` and `8081` from `<vcn-cidr>` before the final DROP rule; do not open `8081` publicly.
 
 ### 1.3 Certificates and Tools
 
@@ -53,8 +53,8 @@ The OCI subnet default security list must be updated in two ways: add an ingress
                          |
         +----------------+----------------+
         |                                 |
-  OCI LB xray-lb                    OCI NLB xray-nlb
-  168.110.37.31:8443                129.203.132.20:8443
+  OCI LB `<lb-name>`                    OCI NLB `<nlb-name>`
+  <lb-public-ip>:8443                <nlb-public-ip>:8443
   listener fb-8443                  listener fb-8443
   backend set fb-bs                 backend set fb-bs
   (both VPS backends)               (both VPS backends)
@@ -63,7 +63,7 @@ The OCI subnet default security list must be updated in two ways: add an ingress
                          |
         +----------------+----------------+
         |                                 |
-  VPS-A 10.0.0.185:8443          VPS-B 10.0.0.84:8443
+  VPS-A <vps-a-private-ip>:8443  VPS-B <vps-b-private-ip>:8443
   filebrowser (role=active)      filebrowser (role=standby)
   /srv/filebrowser/...           /srv/filebrowser/...
         |                                 |
@@ -109,7 +109,7 @@ Implementation details:
 - Response includes `Content-Type: application/json` and `Cache-Control: no-store`.
 - The role marker is node-local and must not be replicated between nodes or included in database snapshots.
 - Role updates must be atomic: write a temporary file in the same directory and rename it over `/etc/filebrowser/role`.
-- Because OCI Load Balancer backend health checks do not accept the `HTTPS` protocol, an optional plain-HTTP health listener is enabled with `--healthAddress 0.0.0.0 --healthPort 8081`. It exposes only `GET /health` and `GET /ready` and is restricted to `10.0.0.0/16` by host firewall. The public service listener remains HTTPS on `8443`.
+- Because OCI Load Balancer backend health checks do not accept the `HTTPS` protocol, an optional plain-HTTP health listener is enabled with `--healthAddress 0.0.0.0 --healthPort 8081`. It exposes only `GET /health` and `GET /ready` and is restricted to `<vcn-cidr>` by host firewall. The public service listener remains HTTPS on `8443`.
 
 ### 3.2 Role File Format and Permissions
 
@@ -131,7 +131,7 @@ mv -f "$tmp" /etc/filebrowser/role
 
 ## 4. Load Balancer Configuration
 
-### 4.1 OCI Load Balancer (`xray-lb`)
+### 4.1 OCI Load Balancer (`<lb-name>`)
 
 Add without modifying existing `443` / `26188` resources:
 
@@ -140,11 +140,11 @@ Add without modifying existing `443` / `26188` resources:
 | New listener | `fb-8443`, protocol TCP, port `8443` |
 | Default backend set | `fb-bs` |
 | Backend set policy | `LEAST_CONNECTIONS` or `ROUND_ROBIN` |
-| Backends | `10.0.0.185:8443` and `10.0.0.84:8443` (both nodes, weight 1) |
+| Backends | `<vps-a-private-ip>:8443` and `<vps-b-private-ip>:8443` (both nodes, weight 1) |
 | Health check | Protocol `HTTP`, port `8081`, URL path `/ready`, expected status `200` |
 | Health check timing | interval 10s, timeout 3s, retries 3 |
 
-### 4.2 OCI Network Load Balancer (`xray-nlb`)
+### 4.2 OCI Network Load Balancer (`<nlb-name>`)
 
 Add without modifying existing `443` / `26188` resources:
 
@@ -153,7 +153,7 @@ Add without modifying existing `443` / `26188` resources:
 | New listener | `fb-8443`, protocol TCP, port `8443` |
 | Default backend set | `fb-bs` |
 | Backend set policy | `FIVE_TUPLE` (consistent with existing NLB sets) |
-| Backends | `10.0.0.185:8443` and `10.0.0.84:8443` (both nodes, weight 1) |
+| Backends | `<vps-a-private-ip>:8443` and `<vps-b-private-ip>:8443` (both nodes, weight 1) |
 | Health check | Protocol `HTTP`, port `8081`, URL path `/ready`, expected status `200` |
 | Health check timing | interval 10s, timeout 3s, retries 3 |
 
@@ -164,13 +164,13 @@ The health check uses the plain HTTP listener on port `8081`, so it does not dep
 On both VPS, add an iptables ACCEPT rule before the final DROP rule and persist it:
 
 ```bash
-sudo iptables -I INPUT 1 -p tcp -s 10.0.0.0/16 --dport 8443 -j ACCEPT
-sudo iptables -I INPUT 1 -p tcp -s 10.0.0.0/16 --dport 8081 -j ACCEPT
-sudo iptables -I INPUT 1 -p tcp -s 10.0.0.0/16 --dport 873 -j ACCEPT
+sudo iptables -I INPUT 1 -p tcp -s <vcn-cidr> --dport 8443 -j ACCEPT
+sudo iptables -I INPUT 1 -p tcp -s <vcn-cidr> --dport 8081 -j ACCEPT
+sudo iptables -I INPUT 1 -p tcp -s <vcn-cidr> --dport 873 -j ACCEPT
 sudo netfilter-persistent save
 ```
 
-OCI security list: add ingress TCP `8443` from `0.0.0.0/0` for the public LB/NLB listeners; leave `8081` restricted to `10.0.0.0/16`. Do not expose `8443` or `8081` to `0.0.0.0/0` on the hosts; traffic should enter through LB/NLB only. Existing `443` and `26188` rules stay untouched. The NLB backend set for File Browser must use `is_preserve_source=False` so backend traffic originates from the NLB/VCN address range and remains allowed by the host firewall.
+OCI security list: add ingress TCP `8443` from `0.0.0.0/0` for the public LB/NLB listeners; leave `8081` restricted to `<vcn-cidr>`. Do not expose `8443` or `8081` to `0.0.0.0/0` on the hosts; traffic should enter through LB/NLB only. Existing `443` and `26188` rules stay untouched. The NLB backend set for File Browser must use `is_preserve_source=False` so backend traffic originates from the NLB/VCN address range and remains allowed by the host firewall.
 
 ## 5. File Browser Deployment
 
@@ -313,8 +313,8 @@ Switch roles back in the same order: stop writes on the current active node, syn
 
 - LB backend health for `fb-bs`: VPS-A healthy, VPS-B unhealthy/offline.
 - NLB backend health for `fb-bs`: VPS-A healthy, VPS-B unhealthy/offline.
-- `curl -k https://168.110.37.31:8443/ready` returns 200.
-- `curl -k https://129.203.132.20:8443/ready` returns 200.
+- `curl -k https://<lb-public-ip>:8443/ready` returns 200.
+- `curl -k https://<nlb-public-ip>:8443/ready` returns 200.
 
 ### 8.4 Failover Verification
 

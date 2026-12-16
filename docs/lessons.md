@@ -48,7 +48,7 @@
 ### [2026-12-16] OCI LB/NLB health gate limits for active-passive
 - **现象**: OCI Load Balancer 后端健康检查拒绝 `HTTPS` 协议；LB/NLB 公网 8443 监听创建后仍不可达；NLB 沿用 `is_preserve_source=true` 会被主机防火墙拦掉。
 - **根因**: OCI LB 健康检查只接受 `HTTP`/`TCP`；公网入口流量受 LB/NLB 所在子网安全列表约束；NLB 源 IP 保留会改变后端看到的来源地址。
-- **解决方案**: 增加仅内部可达的明文 HTTP 健康监听（`--healthAddress/--healthPort`）供 `/ready` 检查；在安全列表放行 0.0.0.0/0 TCP 8443；NLB 的 filebrowser 后端集设 `is_preserve_source=false`，主机防火墙只放行 10.0.0.0/16。
+- **解决方案**: 增加仅内部可达的明文 HTTP 健康监听（`--healthAddress/--healthPort`）供 `/ready` 检查；在安全列表放行 0.0.0.0/0 TCP 8443；NLB 的 filebrowser 后端集设 `is_preserve_source=false`，主机防火墙只放行 VCN 私网段。
 
 ### [2026-12-16] lsyncd 2.2.3 config keys and delayed sync window
 - **现象**: `lsyncd` 启动后日志无输出或 rsync 未传文件；配置报 `rsync.delete`/`rsync.numeric_ids` unknown。
