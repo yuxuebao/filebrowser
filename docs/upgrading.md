@@ -15,7 +15,7 @@ This fork continues directly from the archived upstream `v2.63.23`.
 2. **Record your current version.** `filebrowser version` prints the running version; note it so you can identify the exact previous build.
 3. **Review [SECURITY.md](../SECURITY.md)** and the [Security section](../README.md#security) of the README, especially if you currently allow command execution or expose the app publicly.
 
-## Upgrading from storm-based builds (upstream ≤ v2.63.23)
+## Upgrading from storm-based builds (upstream <= v2.63.23)
 
 The fork no longer reads the storm/v3 object layout. Upgrading requires a fresh database:
 

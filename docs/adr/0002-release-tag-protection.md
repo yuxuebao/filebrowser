@@ -1,17 +1,17 @@
-# 0002. 为发布 tag 增加独立保护规则集
+# 0002. Protect release tags with a dedicated tag ruleset
 
 - 状态：已采纳
 - 日期：2026-12-15
 
-## 背景
+## Context
 
 分支 ruleset（`Agent PR gate and branch protection`）只覆盖 `refs/heads/develop` 与 `refs/heads/master`，不覆盖 `refs/tags/*`。`.github/workflows/ci.yaml` 的 `release` job 由 `v*` tag 推送触发，并持有 `DOCKERHUB_USERNAME`、`DOCKERHUB_TOKEN`、`GH_PAT` 等仓库级 Secrets；而 `push` tag 事件运行的是 tag 指向 commit 上的工作流文件，任何拥有写权限的主体都可创建、移动或删除发布 tag，进而触发发布流程或篡改已发布版本。
 
-## 决定
+## Decision
 
 新增 tag ruleset `Protect release tags`（id `29598068`），`enforcement: active`，覆盖 `refs/tags/v*`，启用 `creation`、`update`、`deletion` 三条规则；仅管理员角色（`RepositoryRole:5`）保留 `bypass_mode: always`，以维持单人维护者的发布流程。
 
-## 后果
+## Consequences
 
 - 非管理员写权限主体无法创建、移动或删除 `v*` 发布 tag；已发布版本号不可重指向其他提交。
 - bypass 按仓库角色生效，管理员本人的令牌泄露仍可绕过；发布密钥迁入带 Required reviewers 的 GitHub Environment 为后续加固项。

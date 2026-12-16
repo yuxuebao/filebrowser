@@ -1,7 +1,6 @@
-# CLAUDE.md
+# Security Advisories Playbook
 
-Guidance for Claude when working in this repository (File Browser, `filebrowser/filebrowser`).
-请同时遵循根目录 `AGENTS.md` 的协作契约，并在修改代码前阅读 `docs/lessons.md`。
+Maintainer playbook for triaging, verifying, fixing, and publishing GitHub security advisories for this repository. Read `AGENTS.md` and `docs/lessons.md` before making changes.
 
 ## Repo orientation
 
@@ -32,7 +31,7 @@ gh api /repos/filebrowser/filebrowser/security-advisories/GHSA-xxxx-xxxx-xxxx \
 
 Always pull the **published** set too — you need it to dedup against.
 
-## 2. Verify each report — do NOT trust the report text
+## 2. Verify each report - do NOT trust the report text
 
 Read the actual source **at HEAD** and reach one verdict per advisory:
 
@@ -72,7 +71,7 @@ Record, per advisory: verdict, the `file:line` evidence, exploitability precondi
   path still works). Commit tests alongside the fixes (`test(scope): …`, `Refs GHSA-…`).
 - Run `go test ./... && go vet ./...` before finishing.
 
-## 5. Severity — set a CVSS vector, don't hand-assert
+## 5. Severity - set a CVSS vector, don't hand-assert
 
 Set a CVSS v3.1 vector; GitHub derives the score **and** severity from it (overriding the plain `severity`
 field). Encode the real preconditions in the vector so the band is defensible:
