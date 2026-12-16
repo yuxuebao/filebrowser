@@ -54,3 +54,8 @@
 - **现象**: `lsyncd` 启动后日志无输出或 rsync 未传文件；配置报 `rsync.delete`/`rsync.numeric_ids` unknown。
 - **根因**: lsyncd 2.2.3 的 `delete` 属于 `sync` 块而不是 `rsync` 表；`numeric_ids`/`chmod` 需通过 `_extra` 传给 rsync；默认 `maxDelays` 会让同步有数秒延迟。
 - **解决方案**: 用 `lsyncd -nodaemon /etc/lsyncd/lsyncd.conf.lua` 校验配置，`delete = true` 放在 `sync` 内，其余 rsync 选项放 `_extra`；验证同步时等待一个延迟周期。
+
+### [2026-12-16] lsyncd LSB init script reports active after external kill
+- **现象**: 主备切换后停止旧主 `lsyncd`，回切时 `systemctl start lsyncd` 返回成功且状态显示 `active (exited)`，但 `pgrep -x lsyncd` 无进程，文件同步未恢复。
+- **根因**: lsyncd 使用 SysV LSB init 脚本，systemd 仅跟踪 init 脚本的退出状态；外部 `pkill`/`kill` 停止守护进程后状态可能仍显示为 active，后续 `start` 变成空操作。
+- **解决方案**: 切换脚本使用 `/etc/init.d/lsyncd restart` 启动，并在之后用 `pgrep -x lsyncd` 校验进程存在；不要只依赖 `systemctl start` 的返回码。
