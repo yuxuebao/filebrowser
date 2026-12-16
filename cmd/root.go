@@ -14,6 +14,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -29,6 +30,7 @@ import (
 	fbhttp "github.com/filebrowser/filebrowser/v2/http"
 	"github.com/filebrowser/filebrowser/v2/img"
 	"github.com/filebrowser/filebrowser/v2/settings"
+	"github.com/filebrowser/filebrowser/v2/snapshot"
 	"github.com/filebrowser/filebrowser/v2/storage"
 	"github.com/filebrowser/filebrowser/v2/users"
 )
@@ -96,6 +98,12 @@ func init() {
 	flags.String("cacheDir", "", "file cache directory (disabled if empty)")
 	flags.String("redisCacheUrl", "", "redis cache URL (for multi-instance deployments), e.g. redis://user:pass@host:port")
 	flags.Int("imageProcessors", 4, "image processors count")
+	flags.String("roleFile", "", "path to role marker file used by /ready health check (active|standby); empty means always ready")
+	flags.String("healthAddress", "127.0.0.1", "address for the optional plain HTTP health listener (/health and /ready)")
+	flags.String("healthPort", "", "port for the optional plain HTTP health listener; disabled if empty")
+	flags.String("snapshotDir", "", "directory for online database snapshots; disabled if empty")
+	flags.String("snapshotInterval", "2m", "interval between online database snapshots")
+	flags.Int("snapshotKeep", 30, "number of online database snapshots to keep")
 	addServerFlags(flags)
 }
 
@@ -262,6 +270,54 @@ user created with the credentials from options "username" and "password".`,
 			log.Println("Stopped serving new connections.")
 		}()
 
+		var healthSrv *http.Server
+		if healthPort := v.GetString("healthPort"); healthPort != "" {
+			healthAddr := v.GetString("healthAddress") + ":" + healthPort
+			healthListener, err := net.Listen("tcp", healthAddr)
+			if err != nil {
+				return fmt.Errorf("health listener: %w", err)
+			}
+			healthSrv = &http.Server{
+				Handler:           fbhttp.NewHealthHandler(server.RoleFile),
+				ReadHeaderTimeout: 60 * time.Second,
+			}
+			go func() {
+				log.Println("Health server listening on", healthListener.Addr().String())
+				if err := healthSrv.Serve(healthListener); !errors.Is(err, http.ErrServerClosed) {
+					log.Fatalf("health server error: %v", err)
+				}
+			}()
+		}
+
+		var stopSnapshots context.CancelFunc
+		var snapshotWG sync.WaitGroup
+		if snapshotDir := v.GetString("snapshotDir"); snapshotDir != "" {
+			interval, err := time.ParseDuration(v.GetString("snapshotInterval"))
+			if err != nil {
+				return fmt.Errorf("invalid snapshotInterval: %w", err)
+			}
+			if interval <= 0 {
+				return errors.New("snapshotInterval must be positive")
+			}
+			keep := v.GetInt("snapshotKeep")
+			if keep < 1 {
+				return errors.New("snapshotKeep must be at least 1")
+			}
+			absSnapshotDir, err := filepath.Abs(snapshotDir)
+			if err != nil {
+				return err
+			}
+			snapshotCtx, cancel := context.WithCancel(context.Background())
+			stopSnapshots = cancel
+			mgr := snapshot.New(st.Storage, absSnapshotDir, interval, keep)
+			snapshotWG.Add(1)
+			go func() {
+				defer snapshotWG.Done()
+				mgr.Run(snapshotCtx)
+			}()
+			log.Println("Snapshotting database to", absSnapshotDir, "every", interval)
+		}
+
 		sigc := make(chan os.Signal, 1)
 		signal.Notify(sigc,
 			os.Interrupt,
@@ -278,6 +334,15 @@ user created with the credentials from options "username" and "password".`,
 
 		if err := srv.Shutdown(shutdownCtx); err != nil {
 			log.Fatalf("HTTP shutdown error: %v", err)
+		}
+		if healthSrv != nil {
+			if err := healthSrv.Shutdown(shutdownCtx); err != nil {
+				log.Printf("health server shutdown error: %v", err)
+			}
+		}
+		if stopSnapshots != nil {
+			stopSnapshots()
+			snapshotWG.Wait()
 		}
 		log.Println("Graceful shutdown complete.")
 
@@ -362,6 +427,10 @@ func getServerSettings(v *viper.Viper, st *storage.Storage) (*settings.Server, e
 	if v.IsSet("followExternalSymlinks") {
 		server.FollowExternalSymlinks = v.GetBool("followExternalSymlinks")
 	}
+
+	// RoleFile is node-local runtime configuration and is intentionally not
+	// read from the database (it is stored with json:"-").
+	server.RoleFile = v.GetString("roleFile")
 
 	if isAddrSet && isSocketSet {
 		return nil, errors.New("--socket flag cannot be used with --address, --port, --key nor --cert")

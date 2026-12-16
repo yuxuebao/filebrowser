@@ -68,3 +68,7 @@ You can do this by adding them in Settings > User Management > (edit user) > Com
 > FROM yuxuebao/filebrowser
 > RUN sudo apt install p7zip-full
 > ```
+
+## Related runtime flags
+
+The execution gate is independent of the active-passive and snapshot runtime flags (`--roleFile`, `--healthAddress`, `--healthPort`, `--snapshotDir`, `--snapshotInterval`, `--snapshotKeep`). See [Configuration Reference](configuration.md) for their defaults and behavior.

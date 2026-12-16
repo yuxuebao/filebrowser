@@ -2,6 +2,7 @@ package bolt
 
 import (
 	"errors"
+	"io"
 
 	bolt "go.etcd.io/bbolt"
 
@@ -56,5 +57,11 @@ func NewStorage(db *bolt.DB) (*storage.Storage, error) {
 		Users:    userStore,
 		Share:    shareStore,
 		Settings: settingsStore,
+		SnapshotFunc: func(w io.Writer) error {
+			return db.View(func(tx *bolt.Tx) error {
+				_, err := tx.WriteTo(w)
+				return err
+			})
+		},
 	}, nil
 }

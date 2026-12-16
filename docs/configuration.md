@@ -79,6 +79,12 @@ granting shell access on the host.
 | `--cacheDir` | `""` | File cache directory; caching is disabled when empty |
 | `--redisCacheUrl` | `""` | Redis cache URL for multi-instance deployments |
 | `--imageProcessors` | `4` | Number of image processors |
+| `--roleFile` | `""` | Path to a node-local role marker (`active` or `standby`) used by `GET /ready`; empty means `/ready` always returns 200. Runtime-only and never stored in the database |
+| `--healthAddress` | `127.0.0.1` | Listen address for the optional plain-HTTP health listener (`/health` and `/ready`) |
+| `--healthPort` | `""` | Port for the optional plain-HTTP health listener; disabled when empty. Useful for load-balancer health checks when the main listener uses TLS |
+| `--snapshotDir` | `""` | Directory for periodic online database snapshots (`.db` + `.sha256`); disabled when empty |
+| `--snapshotInterval` | `"2m"` | Interval between online database snapshots |
+| `--snapshotKeep` | `30` | Number of newest online database snapshots to keep |
 | `--noauth` | `false` | Use the noauth auther during quick setup |
 | `--username` | `admin` | Username of the first user during quick setup |
 | `--password` | `""` | Hashed password of the first user during quick setup |

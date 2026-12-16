@@ -63,6 +63,10 @@ type Server struct {
 	AuthHook               string `json:"authHook"`
 	TokenExpirationTime    string `json:"tokenExpirationTime"`
 	FollowExternalSymlinks bool   `json:"followExternalSymlinks"`
+	// RoleFile is a node-local path to the active/standby marker used by the
+	// /ready health gate. It is runtime configuration and is never persisted
+	// in the database so a snapshot from the primary cannot carry its role.
+	RoleFile string `json:"-"`
 
 	// CaseInsensitiveFs is detected from Root at startup rather than
 	// configured, and tells the rule checker to match paths case-insensitively.

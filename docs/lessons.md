@@ -44,3 +44,13 @@
 - **现象**: 门禁新增 PR 标题/章节标题/文件名的 ASCII 英文校验后，仍保留中文/双语章节标题的模板与文档会让合法 PR 直接红灯；人工用 `dependabot/*` 分支名也能冒充 Bot 跳过检查。
 - **根因**: 语言规则只在规范文本中声明，未与模板、`sectionSpecs` 别名、Bot 豁免条件和存量文档标题一起迁移。
 - **解决方案**: PR 模板与文档章节标题统一英文 ASCII，`sectionSpecs` 只保留英文别名；Bot 豁免仅按 `pull_request.user.type == "Bot"` 判定；规则集同步 required checks 并一起改名 job 时同步更新 required check 名称。
+
+### [2026-12-16] OCI LB/NLB health gate limits for active-passive
+- **现象**: OCI Load Balancer 后端健康检查拒绝 `HTTPS` 协议；LB/NLB 公网 8443 监听创建后仍不可达；NLB 沿用 `is_preserve_source=true` 会被主机防火墙拦掉。
+- **根因**: OCI LB 健康检查只接受 `HTTP`/`TCP`；公网入口流量受 LB/NLB 所在子网安全列表约束；NLB 源 IP 保留会改变后端看到的来源地址。
+- **解决方案**: 增加仅内部可达的明文 HTTP 健康监听（`--healthAddress/--healthPort`）供 `/ready` 检查；在安全列表放行 0.0.0.0/0 TCP 8443；NLB 的 filebrowser 后端集设 `is_preserve_source=false`，主机防火墙只放行 10.0.0.0/16。
+
+### [2026-12-16] lsyncd 2.2.3 config keys and delayed sync window
+- **现象**: `lsyncd` 启动后日志无输出或 rsync 未传文件；配置报 `rsync.delete`/`rsync.numeric_ids` unknown。
+- **根因**: lsyncd 2.2.3 的 `delete` 属于 `sync` 块而不是 `rsync` 表；`numeric_ids`/`chmod` 需通过 `_extra` 传给 rsync；默认 `maxDelays` 会让同步有数秒延迟。
+- **解决方案**: 用 `lsyncd -nodaemon /etc/lsyncd/lsyncd.conf.lua` 校验配置，`delete = true` 放在 `sync` 内，其余 rsync 选项放 `_extra`；验证同步时等待一个延迟周期。

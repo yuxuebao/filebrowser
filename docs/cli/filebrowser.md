@@ -62,6 +62,8 @@ filebrowser [flags]
       --disableThumbnails              disable image thumbnails
       --disableTypeDetectionByHeader   disables type detection by reading file headers
       --followExternalSymlinks         follow symlinks whose target is outside the user scope (unsafe)
+      --healthAddress string           address for the optional plain HTTP health listener (/health and /ready) (default "127.0.0.1")
+      --healthPort string              port for the optional plain HTTP health listener; disabled if empty
   -h, --help                           help for filebrowser
       --imageProcessors int            image processors count (default 4)
   -k, --key string                     tls key
@@ -70,7 +72,11 @@ filebrowser [flags]
       --password string                hashed password for the first user when using quick setup
   -p, --port string                    port to listen on (default "8080")
       --redisCacheUrl string           redis cache URL (for multi-instance deployments), e.g. redis://user:pass@host:port
+      --roleFile string                path to role marker file used by /ready health check (active|standby); empty means always ready
   -r, --root string                    root to prepend to relative paths (default ".")
+      --snapshotDir string             directory for online database snapshots; disabled if empty
+      --snapshotInterval string        interval between online database snapshots (default "2m")
+      --snapshotKeep int               number of online database snapshots to keep (default 30)
       --socket string                  socket to listen to (cannot be used with address, port, cert nor key flags)
       --socketPerm uint32              unix socket file permissions (default 438)
       --tokenExpirationTime string     user session timeout (default "2h")

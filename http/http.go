@@ -39,6 +39,7 @@ func NewHandler(
 	// handler mirrors the old NotFoundHandler while ServeMux still gives the
 	// more specific API patterns priority.
 	r.HandleFunc("GET /health", healthHandler)
+	r.HandleFunc("GET /ready", readyHandler(server.RoleFile))
 	r.Handle("GET /static/", static)
 	r.Handle("/", index)
 
@@ -109,6 +110,16 @@ func NewHandler(
 
 	// CSP middleware wraps the whole mux; index overrides it with a nonce policy.
 	return stripPrefix(server.BaseURL, withCSP(r)), nil
+}
+
+// NewHealthHandler returns a minimal plain-HTTP handler exposing only /health
+// and /ready. It is intended for a separate internal listener used by load
+// balancer health checks when the main listener terminates TLS.
+func NewHealthHandler(roleFile string) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health", healthHandler)
+	mux.HandleFunc("GET /ready", readyHandler(roleFile))
+	return mux
 }
 
 // withCSP sets the baseline Content-Security-Policy for API and asset responses.

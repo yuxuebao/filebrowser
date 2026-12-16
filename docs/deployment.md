@@ -14,7 +14,55 @@ Never commit your `.env` (it holds the cache credential). Both the File Browser 
 
 The same URL backs the resumable upload tracker (`--redisCacheUrl`), so several replicas can share one upload. Cleanup of an abandoned upload is per replica and best effort: the replica that started the upload reclaims its partial file once the three-minute cache entry expires and Redis confirms no other replica is still writing, but a replica restarted in between leaves its staged file behind. Point uploads at a persistent directory only if you accept that residue, and give the replicas a shared clock.
 
+### Online database snapshots
+
+A running bbolt database cannot be copied safely with `cp`/`rsync`. Enable the
+built-in online snapshotter to export consistent snapshots while the server is
+running:
+
+```sh
+filebrowser --snapshotDir /srv/filebrowser/snapshots \
+  --snapshotInterval 2m --snapshotKeep 30
+```
+
+Each snapshot is written through a bbolt read-only transaction to a temporary
+file, `fsync`ed, atomically renamed to `filebrowser-<UTC timestamp>.db`, and
+accompanied by a `.sha256` checksum. Old snapshots are pruned to the newest
+`--snapshotKeep` files. In an active-passive pair, only the active node needs
+to generate snapshots; the standby node can pull and verify them and restore
+the latest snapshot into `filebrowser.db` while the service is stopped.
+
 ## Reverse Proxy and TLS
+
+### Active-passive readiness gate (`/ready`)
+
+For an active-passive pair behind a load balancer, point the load-balancer
+health check at `GET /ready` instead of `GET /health`. `/health` stays an
+unconditional liveness check; `/ready` returns `200` only when the node-local
+role marker says `active`:
+
+```sh
+filebrowser --address 0.0.0.0 --port 8443 --roleFile /etc/filebrowser/role \
+  --healthAddress 0.0.0.0 --healthPort 8081
+```
+
+If the main listener terminates TLS but the load balancer's health checker only
+supports plain HTTP, enable the separate internal health listener with
+`--healthAddress` / `--healthPort`. It exposes only `GET /health` and
+`GET /ready` over HTTP and should be reachable only from the load balancer
+network (for example via host firewall rules).
+
+- Marker content `active` -> `200 {"status":"ready","role":"active"}`.
+- Marker content `standby`, a missing/unreadable file, or any other value ->
+  `503 {"status":"not_ready","role":"standby"}` (or `"role":"unknown"`).
+- With `--roleFile` unset (default), `/ready` returns `200 {"status":"ready"}`.
+- The marker is read per request, so changing it atomically (`write temp file +
+  rename`) switches traffic without restarting filebrowser. Keep the marker
+  node-local: it is runtime configuration and is not persisted in the database.
+- Register both nodes in the load-balancer backend set and use an HTTPS/HTTP
+  health check on `/ready`; the standby node is isolated automatically.
+
+
 
 Do not expose File Browser directly to the public internet. Terminate TLS at a reverse proxy and let the app listen on loopback only:
 

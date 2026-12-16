@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file. See [commit
 
 Work on `develop` since `v2.64.3`. This section will become the next `2.64.x` release.
 
+### Features
+
+- Added `GET /ready` and the runtime `--roleFile` flag for active-passive load-balancer health gating. `/ready` returns `200` when the node-local role marker is `active` and `503` when it is `standby`, missing, or unknown; without `--roleFile` it returns `200` for backward compatibility. `/health` remains an unconditional liveness endpoint.
+- Added the optional plain-HTTP health listener via `--healthAddress` and `--healthPort`, exposing only `/health` and `/ready` for load-balancer health checks when the main listener uses TLS.
+- Added online database snapshots via `--snapshotDir`, `--snapshotInterval`, and `--snapshotKeep`. Snapshots are exported from a bbolt read-only transaction, written atomically with `fsync` and rename, paired with a SHA256 checksum, and pruned to the configured retention count.
+
 ## [2.64.3](https://github.com/yuxuebao/filebrowser/compare/v2.64.2...v2.64.3) (2026-12-15)
 
 Patch release on top of `v2.64.2`, collecting the fixes from a full code review of
