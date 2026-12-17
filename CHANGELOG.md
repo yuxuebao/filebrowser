@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file. See [commit
 
 Work on `develop` since `v2.64.4`. This section will become the next `2.64.x` release.
 
+### Bug Fixes
+
+- Dropping files or folders from the OS onto a folder item while listing items were selected also moved the selection; the item drop handler now ignores external file drops and leaves them to the document-level upload handler.
+- Folder drag-and-drop upload was ignored in browsers that report an empty `dataTransfer.files` for dropped directories (for example Firefox); the upload guard now checks `dataTransfer.items` and `types` as well.
+- Unreadable dropped entries made `scanFiles` never settle, leaving the drop handler stuck with no error; read failures now reject with the offending entry name and surface a toast, and an empty scan result returns before accessing `files[0]`.
+
 ## [2.64.4](https://github.com/yuxuebao/filebrowser/compare/v2.64.3...v2.64.4) (2026-12-16)
 
 Feature release on top of `v2.64.3`, adding active-passive deployment support:

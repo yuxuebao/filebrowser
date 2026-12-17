@@ -9,6 +9,7 @@ const harness = vi.hoisted(() => ({
   queueUpload: vi.fn(),
   showHover: vi.fn(),
   closeHovers: vi.fn(),
+  showError: vi.fn(),
   fileStore: {
     req: { items: [] },
     selected: [] as number[],
@@ -117,7 +118,7 @@ vi.mock("pinia", async (importOriginal) => ({
 }));
 vi.mock("vue", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue")>()),
-  inject: () => vi.fn(),
+  inject: (key: string) => (key === "$showError" ? harness.showError : vi.fn()),
   watch: vi.fn(),
   onMounted: vi.fn(),
   onBeforeUnmount: vi.fn(),
@@ -271,5 +272,103 @@ describe("upload conflict resolution", () => {
     await runActualHandleFiles();
 
     expect(uploadFlags()).toEqual([true, false]);
+  });
+});
+
+describe("drag-and-drop upload guard regressions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    harness.fileStore.preselect = "";
+    vi.stubGlobal("window", {
+      innerWidth: 1024,
+      innerHeight: 768,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    vi.stubGlobal("document", {
+      getElementsByClassName: () => [],
+    });
+  });
+
+  const dropEvent = (dataTransfer: Record<string, unknown>) => ({
+    preventDefault: vi.fn(),
+    dataTransfer,
+    target: {
+      classList: { contains: () => false },
+      parentElement: null,
+    },
+  });
+
+  it("uploads a folder-only drop whose dataTransfer.files is empty", async () => {
+    const upload = file("in-folder.txt");
+    harness.scanFiles.mockResolvedValue([upload]);
+    harness.checkConflict.mockResolvedValue([]);
+    const bindings = setup(FileListing);
+
+    await bindings.drop(
+      dropEvent({
+        files: [],
+        items: [{ kind: "file" }],
+        types: ["Files"],
+      })
+    );
+
+    expect(harness.scanFiles).toHaveBeenCalledTimes(1);
+    expect(harness.handleFiles).toHaveBeenCalledWith(
+      [upload],
+      "/files/target/"
+    );
+    expect(harness.showError).not.toHaveBeenCalled();
+  });
+
+  it("ignores internal listing drags at the document level", async () => {
+    const bindings = setup(FileListing);
+
+    await bindings.drop(
+      dropEvent({
+        files: [],
+        items: [],
+        types: ["text/plain", "text/html"],
+      })
+    );
+
+    expect(harness.scanFiles).not.toHaveBeenCalled();
+    expect(harness.handleFiles).not.toHaveBeenCalled();
+  });
+
+  it("returns quietly when scanning yields no entries", async () => {
+    harness.scanFiles.mockResolvedValue([]);
+    const bindings = setup(FileListing);
+
+    await expect(
+      bindings.drop(
+        dropEvent({
+          files: [new File(["x"], "x.txt")],
+          items: [],
+          types: ["Files"],
+        })
+      )
+    ).resolves.toBeUndefined();
+
+    expect(harness.handleFiles).not.toHaveBeenCalled();
+    expect(harness.showError).not.toHaveBeenCalled();
+    expect(harness.fileStore.preselect).toBe("");
+  });
+
+  it("reports scan failures and does not start an upload", async () => {
+    const failure = new Error('Failed to read "locked.txt": permission denied');
+    harness.scanFiles.mockRejectedValue(failure);
+    const bindings = setup(FileListing);
+
+    await bindings.drop(
+      dropEvent({
+        files: [new File(["x"], "locked.txt")],
+        items: [],
+        types: ["Files"],
+      })
+    );
+
+    expect(harness.showError).toHaveBeenCalledWith(failure);
+    expect(harness.handleFiles).not.toHaveBeenCalled();
   });
 });

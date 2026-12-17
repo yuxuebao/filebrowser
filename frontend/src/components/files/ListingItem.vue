@@ -55,6 +55,7 @@ import { filesize } from "@/utils";
 import dayjs from "dayjs";
 import { files as api } from "@/api";
 import * as upload from "@/utils/upload";
+import { isExternalFileDrop } from "@/utils/dragDrop";
 import { computed, inject, ref } from "vue";
 import { useRouter } from "vue-router";
 
@@ -161,6 +162,12 @@ const dragOver = (event: Event) => {
 
 const drop = async (event: Event) => {
   if (!canDrop.value) return;
+
+  // External OS drops are uploads, not internal moves. Return without
+  // preventDefault/stopPropagation so the event reaches the listing's
+  // document-level upload handler instead of moving the current selection.
+  if (isExternalFileDrop((event as DragEvent).dataTransfer)) return;
+
   event.preventDefault();
 
   if (fileStore.selectedCount === 0) return;

@@ -279,47 +279,118 @@ export async function checkConflict(
   return conflicts;
 }
 
+function filesToUploadEntries(files: ArrayLike<File>): UploadList {
+  const entries: UploadList = [];
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    entries.push({
+      file,
+      name: file.name,
+      size: file.size,
+      isDir: false,
+      fullPath: file.name,
+    });
+  }
+  return entries;
+}
+
 export function scanFiles(dt: DataTransfer): Promise<UploadList | FileList> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let reading = 0;
+    let settled = false;
     const contents: UploadList = [];
 
-    if (dt.items) {
-      // ts didn't like the for of loop even tho
-      // it is the official example on MDN
-      // for (const item of dt.items) {
-      for (let i = 0; i < dt.items.length; i++) {
-        const item = dt.items[i];
-        if (
-          item.kind === "file" &&
-          typeof item.webkitGetAsEntry === "function"
-        ) {
-          const entry = item.webkitGetAsEntry();
-          entry && readEntry(entry);
+    // Without items (legacy engines), or when items is present but empty while
+    // files carries the dropped data, fall back to the flat file list.
+    if (
+      !dt.items ||
+      (dt.items.length === 0 && dt.files && dt.files.length > 0)
+    ) {
+      resolve(dt.files ? filesToUploadEntries(dt.files) : []);
+      return;
+    }
+
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      resolve(contents);
+    };
+
+    // File/directory callbacks are asynchronous in browsers, but tests (and a
+    // few browser implementations) can invoke them synchronously while the
+    // current loop has not queued the remaining entries yet. Deferring the
+    // zero-check to a microtask keeps `reading` accurate before resolving.
+    const maybeFinish = () => {
+      queueMicrotask(() => {
+        if (!settled && reading === 0) finish();
+      });
+    };
+
+    const fail = (name: string, error: unknown) => {
+      if (settled) return;
+      settled = true;
+      const reason =
+        error instanceof Error ? error.message : String(error ?? "unknown");
+      reject(new Error(`Failed to read "${name}": ${reason}`));
+    };
+
+    for (let i = 0; i < dt.items.length; i++) {
+      const item = dt.items[i];
+      if (item.kind !== "file") continue;
+
+      let entry: FileSystemEntry | null = null;
+
+      if (typeof item.webkitGetAsEntry === "function") {
+        try {
+          entry = item.webkitGetAsEntry();
+        } catch (error) {
+          fail(item.type || "dropped item", error);
+          return;
         }
       }
-    } else {
-      resolve(dt.files);
+
+      if (entry) {
+        readEntry(entry);
+        continue;
+      }
+
+      // Older implementations may not expose webkitGetAsEntry; fall back to
+      // the plain File so drag-and-drop upload still works for flat files.
+      const file =
+        typeof item.getAsFile === "function" ? item.getAsFile() : null;
+      if (file) {
+        contents.push({
+          file,
+          name: file.name,
+          size: file.size,
+          isDir: false,
+          fullPath: file.name,
+        });
+      }
     }
+
+    maybeFinish();
 
     function readEntry(entry: FileSystemEntry, directory = ""): void {
       if (entry.isFile) {
         reading++;
-        (entry as FileSystemFileEntry).file((file) => {
-          reading--;
+        (entry as FileSystemFileEntry).file(
+          (file) => {
+            if (settled) return;
+            reading--;
 
-          contents.push({
-            file,
-            name: file.name,
-            size: file.size,
-            isDir: false,
-            fullPath: `${directory}${file.name}`,
-          });
+            contents.push({
+              file,
+              name: file.name,
+              size: file.size,
+              isDir: false,
+              fullPath: `${directory}${file.name}`,
+            });
 
-          if (reading === 0) {
-            resolve(contents);
-          }
-        });
+            maybeFinish();
+          },
+          (error) => fail(`${directory}${entry.name}`, error)
+        );
       } else if (entry.isDirectory) {
         const dir = {
           isDir: true,
@@ -343,23 +414,25 @@ export function scanFiles(dt: DataTransfer): Promise<UploadList | FileList> {
     ): void {
       reading++;
 
-      reader.readEntries((entries) => {
-        reading--;
-        if (entries.length > 0) {
-          const dirWithSlash = directory.endsWith("/")
-            ? directory
-            : `${directory}/`;
-          for (const entry of entries) {
-            readEntry(entry, dirWithSlash);
+      reader.readEntries(
+        (entries) => {
+          if (settled) return;
+          reading--;
+          if (entries.length > 0) {
+            const dirWithSlash = directory.endsWith("/")
+              ? directory
+              : `${directory}/`;
+            for (const entry of entries) {
+              readEntry(entry, dirWithSlash);
+            }
+
+            readReaderContent(reader, dirWithSlash);
           }
 
-          readReaderContent(reader, dirWithSlash);
-        }
-
-        if (reading === 0) {
-          resolve(contents);
-        }
-      });
+          maybeFinish();
+        },
+        (error) => fail(directory, error)
+      );
     }
   });
 }
