@@ -59,3 +59,8 @@
 - **现象**: 主备切换后停止旧主 `lsyncd`，回切时 `systemctl start lsyncd` 返回成功且状态显示 `active (exited)`，但 `pgrep -x lsyncd` 无进程，文件同步未恢复。
 - **根因**: lsyncd 使用 SysV LSB init 脚本，systemd 仅跟踪 init 脚本的退出状态；外部 `pkill`/`kill` 停止守护进程后状态可能仍显示为 active，后续 `start` 变成空操作。
 - **解决方案**: 切换脚本使用 `/etc/init.d/lsyncd restart` 启动，并在之后用 `pgrep -x lsyncd` 校验进程存在；不要只依赖 `systemctl start` 的返回码。
+
+### [2026-12-17] External file drop on a folder item moved selected files
+- **现象**: 列表已有选中项时从桌面拖文件到文件夹图标，选中项被移动，同时被拖入文件也开始上传；部分浏览器拖入目录无反应。
+- **根因**: ListingItem 的 drop 只凭 selectedCount 判断内部拖拽，未区分外部文件拖入；document 层又依赖 `dataTransfer.files.length`，而 Firefox 拖入目录时该列表为空。
+- **解决方案**: 新增 `isExternalFileDrop()` 按 `items`/`files`/`types` 判定外部拖入，ListingItem 遇外部拖入直接返回交给 document 层；`scanFiles` 补错误回调并兜底空结果与 `getAsFile()`。

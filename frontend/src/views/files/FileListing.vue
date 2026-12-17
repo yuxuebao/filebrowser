@@ -348,6 +348,7 @@ import { useLayoutStore } from "@/stores/layout";
 import { users, files as api } from "@/api";
 import { enableExec } from "@/utils/constants";
 import * as upload from "@/utils/upload";
+import { isExternalFileDrop } from "@/utils/dragDrop";
 import buttons from "@/utils/buttons";
 import css from "@/utils/css";
 import { throttle } from "lodash-es";
@@ -796,7 +797,11 @@ const drop = async (event: DragEvent) => {
   const dt = event.dataTransfer;
   let el: HTMLElement | null = event.target as HTMLElement;
 
-  if (fileStore.req === null || dt === null || dt.files.length <= 0) return;
+  // Only external file/folder drops belong to the upload flow; drags started
+  // inside the listing are handled by ListingItem. Check items/types rather
+  // than dt.files alone because Firefox drops directories with an empty
+  // files list.
+  if (fileStore.req === null || dt === null || !isExternalFileDrop(dt)) return;
 
   for (let i = 0; i < 5; i++) {
     if (el !== null && !el.classList.contains("item")) {
@@ -804,7 +809,16 @@ const drop = async (event: DragEvent) => {
     }
   }
 
-  const files: UploadList = (await upload.scanFiles(dt)) as UploadList;
+  let files: UploadList;
+  try {
+    files = (await upload.scanFiles(dt)) as UploadList;
+  } catch (error) {
+    $showError(error instanceof Error ? error : new Error(String(error)));
+    return;
+  }
+
+  if (files.length === 0) return;
+
   let path = route.path.endsWith("/") ? route.path : route.path + "/";
 
   if (
