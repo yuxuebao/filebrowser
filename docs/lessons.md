@@ -64,3 +64,18 @@
 - **现象**: 列表已有选中项时从桌面拖文件到文件夹图标，选中项被移动，同时被拖入文件也开始上传；部分浏览器拖入目录无反应。
 - **根因**: ListingItem 的 drop 只凭 selectedCount 判断内部拖拽，未区分外部文件拖入；document 层又依赖 `dataTransfer.files.length`，而 Firefox 拖入目录时该列表为空。
 - **解决方案**: 新增 `isExternalFileDrop()` 按 `items`/`files`/`types` 判定外部拖入，ListingItem 遇外部拖入直接返回交给 document 层；`scanFiles` 补错误回调并兜底空结果与 `getAsFile()`。
+
+### [2026-12-18] rsync 3.5.2 partial basis error breaks lsyncd
+- **现象**: `lsyncd` 批量同步文件后退出，日志出现 `rsync: refusing unconfined partial basis`（exitcode 2），主备文件停止同步。
+- **根因**: `--delay-updates` 隐式启用 `.~tmp~` partial dir，`maxProcesses = 2` 时多个 rsync 进程并发共用该目录；rsync 3.5.2 daemon 端在 `use chroot = yes` 下校验 partial basis 失败并拒绝接收。
+- **解决方案**: 保留 `use chroot = yes`，lsyncd 配置移除 `--delay-updates` 并将 `maxProcesses` 设为 `1`；修改前备份 `/etc/lsyncd/lsyncd.conf.lua`。
+
+### [2026-12-18] HA watchdog must verify real processes and listening ports
+- **现象**: active 节点 `lsyncd` 退出后文件长期不同步；standby 的 `rsyncd` 停止后 lsyncd 推送持续失败。
+- **根因**: `lsyncd` 为 SysV LSB 脚本，`systemctl is-active` 可能误报 `active (exited)`；`rsyncd` 即使进程存在也可能未监听 873 端口，systemd `Restart=on-failure` 不会处理。
+- **解决方案**: watchdog 在 active 节点用 `pgrep -x lsyncd` 判断并重启 `lsyncd`；两台节点检查 `rsyncd` 服务状态与 873 端口监听，异常时重启并带 60 秒冷却；连续失败阈值调整为 6（约 90 秒自动切换）。
+
+### [2026-12-18] Snapshot pull timer never fires after late start
+- **现象**: 主备切换后在 standby 上 `systemctl enable --now fb-snapshot-pull.timer` 显示 active，但 `systemctl list-timers` 的 NEXT 为 `-`，`snapshots-incoming` 长期不更新。
+- **根因**: 定时器仅配置 `OnBootSec=30s` 与 `OnUnitActiveSec=1min`；系统启动很久后再启用定时器时 `OnBootSec` 已过期且没有上次触发记录，不会产生下一次触发时间。
+- **解决方案**: 将 `OnBootSec=30s` 改为 `OnActiveSec=30s`，再配合 `OnUnitActiveSec=1min` 周期触发；启用后确认 `list-timers` 出现 NEXT 时间。

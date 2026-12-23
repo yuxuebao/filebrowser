@@ -249,7 +249,8 @@ Do not start two independently initialized databases: different JWT signing keys
 - Primary runs `lsyncd` (`default.rsync`) to `peer::data/` over the private network to mirror `/srv/filebrowser/data/`.
 - Exclude `filebrowser.db`, `cache/`, `snapshots/`, `backups/`, `logs/`, `.filebrowser*`, and `*.tmp`.
 - Run a periodic full rsync verification to recover from missed inotify events.
-- Use `--delay-updates`, `--numeric-ids`, and `--chmod=D750,F640`; only one node runs `lsyncd` at a time.
+- Use `--numeric-ids` and `--chmod=D750,F640`, and keep `maxProcesses = 1`; only one node runs `lsyncd` at a time.
+- Do not combine `--delay-updates` with `rsyncd` `use chroot = yes` on rsync 3.5.2: concurrent rsync workers sharing the implicit partial directory can fail with `refusing unconfined partial basis`, which makes lsyncd exit. Keep `use chroot = yes` and avoid `--delay-updates` / parallel workers.
 - Reverse the sync direction after failover (stop lsyncd on old active, start it on new active); never run bidirectional sync.
 
 ### 6.2 Metadata (Online Database Snapshots)
@@ -292,6 +293,16 @@ A running bbolt database cannot be copied safely with `cp`/`rsync`. Add an in-pr
 ### 7.3 Rollback
 
 Switch roles back in the same order: stop writes on the current active node, sync data/DB, set the target node active, set the old node standby, wait for health check convergence, reverse sync direction.
+
+### 7.4 Automated Watchdog and Scheduled Switch
+
+Both nodes run `fb-ha-watchdog.timer` every 15 seconds (after a 30-second boot delay), executing `/usr/local/bin/fb-ha-agent.sh watch`:
+
+- **Standby promotion**: a standby node promotes itself after `FB_WATCH_FAILURE_THRESHOLD=6` consecutive peer failures (`/health` or `/ready` via the private network), i.e. about 90 seconds. It restores the newest verified snapshot from `/srv/filebrowser/snapshots-incoming` and fences the peer if reachable.
+- **Active node `lsyncd` guard**: checks the real process with `pgrep -x lsyncd` (not SysV `systemctl is-active`, which can falsely report `active (exited)`), and restarts `lsyncd` via `/etc/init.d/lsyncd restart` (with `rsyncd` ensured running) when the process is missing.
+- **Both nodes `rsyncd` guard**: checks `systemctl is-active rsyncd` and that TCP port `873` is listening; if either is unhealthy, restarts `rsyncd` with a 60-second cooldown to avoid restart loops. systemd's `Restart=on-failure` remains the first layer for process crashes.
+- **Scheduled switchover**: `fb-ha-scheduled-switch.timer` is disabled on both nodes, so there is no automatic daily switchover. Planned switches are performed manually with `fb-switchover.sh`; if the timer is re-enabled, it runs at 08:00 node-local time, only the node reporting `active` runs `fb-switchover.sh`, and a switchover marker suppresses watchdog actions during the planned switch.
+- **Dual-active resolution**: if both nodes report `active`, the side with the older `/etc/filebrowser/active_since` demotes to `standby`.
 
 ## 8. Verification Plan
 
@@ -347,6 +358,8 @@ Observations from the drill:
 
 - `/srv/filebrowser/db/initial-password.txt` no longer matched the current admin password; a temporary admin account was created for the drill and deleted afterward. Treat the initial password file as stale after the admin password is changed.
 - `lsyncd`'s SysV init script can report `active (exited)` after the daemon is killed externally even though no process is running. Switch/failover operations must restart it explicitly (for example `/etc/init.d/lsyncd restart`) and verify with `pgrep -x lsyncd`.
+- The HA watchdog now guards `lsyncd` with `pgrep -x lsyncd` on the active node and `rsyncd` service/port `873` on both nodes, auto-restarting them when unhealthy. `FB_WATCH_FAILURE_THRESHOLD` was raised from 3 to 6 (about 90 seconds to auto-failover).
+- `rsync 3.5.2` with `rsyncd` `use chroot = yes` and `--delay-updates` / multiple concurrent rsync workers failed with `refusing unconfined partial basis`, causing `lsyncd` to exit. The lsyncd config now uses `maxProcesses = 1` and no `--delay-updates`; `use chroot = yes` is retained.
 - Pre-switch database backups were created under `/srv/filebrowser/backups/` on the node being restored; keep or clean them according to the backup policy.
 
 ## 9. Risks and Operational Notes
