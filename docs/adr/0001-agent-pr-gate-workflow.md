@@ -1,6 +1,6 @@
 # 0001. Adopt deterministic Agent PR gate and local semantic review
 
-- 状态：已采纳（required check 名称与范围、英文校验、Bot 豁免收紧见 ADR-0003）
+- 状态：被 ADR-0004 取代（2026-12-24，PR 门禁资产已删除）
 - 日期：2026-12-15
 
 ## Context

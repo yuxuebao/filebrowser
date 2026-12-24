@@ -109,7 +109,9 @@ jobs:
 
   doc-sync:
     name: Doc Sync Check
-    if: github.event_name == 'pull_request'
+    # Run on pull requests and on pushes to develop/master (branch push);
+    # tag pushes and manual dispatches skip it.
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -120,7 +122,7 @@ jobs:
           persist-credentials: false
       - name: Check documentation sync
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 scripts/check-doc-sync.py "$BASE_SHA" --strict
 
   release:

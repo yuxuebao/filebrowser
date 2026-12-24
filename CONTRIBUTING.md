@@ -1,6 +1,6 @@
 # Building File Browser
 
-This is a community-maintained fork of [File Browser](https://github.com/filebrowser/filebrowser), resumed after the upstream was archived on 2026-09-01. Bug fixes, security fixes and other improvements are welcome. Please target the `develop` branch with your pull requests. This document describes how to build the project from source.
+This is a community-maintained fork of [File Browser](https://github.com/filebrowser/filebrowser), resumed after the upstream was archived on 2026-09-01. Bug fixes, security fixes and other improvements are welcome. Daily development happens directly on `develop`; `master` is the release snapshot. External pull requests may also target `develop` (CI keeps the `pull_request` trigger), but local maintainers and Coding Agents do not open PRs for routine work. This document describes how to build the project from source.
 
 ## Project Structure
 
@@ -97,7 +97,7 @@ go run .
 
 ### Tests and checks
 
-Run the same checks as CI before opening a pull request:
+Run the same checks as CI before committing and pushing:
 
 ```bash
 # Backend
@@ -125,24 +125,20 @@ python3 scripts/check-doc-sync.py --strict
 
 It maps changed code paths to the docs that describe their user-visible behavior and reports any doc that should have changed but didn't, plus known drift patterns (deprecated flags, stale storage references). Generated docs such as `docs/cli/` are reported as a hint only — refresh them with `task docs:cli:generate` when a CLI interface actually changes.
 
-A `pre-push` hook under `.githooks/` (enabled via `git config core.hooksPath .githooks`) runs the check locally and prints a warning without blocking the push. CI job `Doc Sync Check` runs the strict check on every pull request and is a required status check. When you add a new code module, extend `DOC_MAP` in `scripts/check-doc-sync.py` with the docs that module affects.
+A `pre-push` hook under `.githooks/` (enabled via `git config core.hooksPath .githooks`) runs the check locally and prints a warning without blocking the push. CI job `Doc Sync Check` runs the strict check on pull requests and on pushes to `develop` / `master`; follow it up by running the strict check locally before every push. When you add a new code module, extend `DOC_MAP` in `scripts/check-doc-sync.py` with the docs that module affects.
 
 ## AI agent collaboration
 
 All coding agents (WorkBuddy, Claude Code, Codex, Copilot, Cursor, ...) must read [`AGENTS.md`](AGENTS.md) and [`docs/lessons.md`](docs/lessons.md) before changing code. Shared team lessons go to `docs/lessons.md`, architecture decisions to `docs/adr/`; personal session data and local skills stay in `.workbuddy-ai/` or `.workbuddy/` and those directories are ignored as a whole — never committed.
 
-- PRs are gated by `.github/workflows/agent-pr-gate.yml` (deterministic only, no external LLM):
-  - **English metadata (all non-draft PRs)**: PR title, every Markdown heading in the PR body, and every changed file path must be ASCII English (`[\x20-\x7E]`); non-ASCII anywhere in those fields fails the gate. Body prose, document prose and code comments may use any language. PR template and repository document headings/field names are English.
-  - **Branch prefix** (`feat/`, `fix/`, `docs/`, `chore/`, `refactor/`, `test/`, `ci/`, `perf/`, `build/`) is a yellow warning only, never blocking; bot PRs (`pull_request.user.type == "Bot"`, e.g. Dependabot) skip the branch naming and handoff checks.
-  - **ADR warning**: modifying, deleting or renaming an existing file under `docs/adr/` emits a warning, except a modification whose added lines annotate it as superseded (`被 ADR-NNNN 取代`); adding a new ADR or updating `docs/adr/README.md` does not warn.
-  - **Handoff form**: `.github/PULL_REQUEST_TEMPLATE.md` sections (`Summary`, `Verification & Testing`, `Lessons Learned`, `Risks & Handoff`) must be present as real English Markdown headings (English aliases only) and non-empty; at least one verification checkbox must be ticked outside code fences; ticking only `[N/A]` / `N/A` / `not applicable` requires a written justification of at least `MIN_JUSTIFICATION_LENGTH` characters (default 8). Missing sections, empty sections, unticked boxes, `N/A` without justification, or a `pathRules` mismatch fail the gate.
-  - **Draft PRs** skip the whole gate; marking the PR ready for review re-triggers it (`ready_for_review` is in the event types).
-- `handoff-report` posts one deterministic handoff comment (hidden marker, updated in place, including switching between passed / failed), records the PR body SHA-256 prefix (12 hex) and adds the `needs:review` label when the gate passes for a human PR; the label is removed when the gate fails. After a reviewer removes the label, an `edited` event that does not change the body digest (for example a title edit) does not re-add it; a body-digest change or new push re-adds it for re-review. For fork and Bot PRs the token is read-only and the report falls back to the Actions job summary.
-- **Known boundaries**: the gate is a process convention plus text validation, not an anti-abuse guarantee. Template placeholders `[...]` count as content, only the verification checkboxes are enforced, ticking `N/A` bypasses `pathRules`, and there is no base-branch check. Required CI checks cover lint/test/build/doc-sync as a safety net; reviewers still check PR content for real.
-- **Required checks and admin bypass**: the `develop` and `master` branches are protected by a ruleset that requires `1. Rule Gatekeeper`, `Lint Frontend`, `Test Frontend`, `Lint Backend`, `Test (ubuntu-latest)`, `Test (windows-latest)`, `Build`, and `Doc Sync Check`. Because this fork allows the maintainer to push directly to `develop` / `master` (releases are cut from `master`), the repository admin role (`RepositoryRole:5`) has `bypass_mode: always`; the trade-off is that PRs merged by an admin are not blocked by a red check, so maintainers must still wait for green checks before merging. `Require branches to be up to date` is intentionally off to avoid invalidating every open PR on each direct push.
-- **Release tag protection**: `v*` tags are protected by the `Protect release tags` ruleset (`creation`, `update`, `deletion` on `refs/tags/v*`, admin `RepositoryRole:5` bypass) — see `docs/adr/0002-release-tag-protection.md`. Non-admin writers cannot create, move or delete release tags, and published version tags cannot be repointed. The release job checks that the tagged commit is an ancestor of `origin/master` and runs in the protected `release` GitHub Environment (required reviewer, tag policy `v*`); configure `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, and `GH_PAT` as Environment secrets on `release` and do not duplicate them as repository-level secrets. Because bypass is role-based, a leaked admin token can still push tags. Never push a `v*` test tag — it triggers the release workflow.
-- All workflows in this repository use `actions/checkout@v6` and pin every Action to a full commit SHA (with the version in a comment); upgrade every workflow together rather than mixing major versions, and rely on Dependabot `github-actions` updates for SHA bumps.
-- Semantic review is done locally by WorkBuddy following [`docs/skills/pr-review/SKILL.md`](docs/skills/pr-review/SKILL.md) (copy the skill file into your local `.workbuddy/skills/pr-review/` directory to install it), posted back with `gh pr comment`; write the report to a temporary file outside the repository, then remove the label with `gh pr edit <PR_NUMBER> --remove-label needs:review`.
+Daily work follows the single-maintainer chatroom workflow: work directly on `develop` (optional local branch/worktree), run the checks in [Tests and checks](#tests-and-checks) plus `python3 scripts/check-doc-sync.py --strict`, then commit and push `develop`. Do not open Issues or PRs and do not create remote topic branches for routine work; external contributions and Dependabot PRs are still accepted and are covered by the `pull_request` trigger of `ci.yaml`.
+
+- **PR gate assets removed (2026-12-24)**: `.github/workflows/agent-pr-gate.yml`, `.github/workflows/lint-pr.yaml`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/CODEOWNERS` and `docs/skills/pr-review/SKILL.md` were deleted; the branch ruleset `Agent PR gate and branch protection` (id `29590982`, PR rule + `1. Rule Gatekeeper` and CI required checks) was removed. See [`docs/adr/0004-remove-agent-pr-gate-assets.md`](docs/adr/0004-remove-agent-pr-gate-assets.md), which supersedes ADR 0001 and ADR 0003. `develop` and `master` now have no branch protection or required status checks; no force-push and no branch deletion rely on the convention in `AGENTS.md`.
+- **Local gates**: backend `go vet ./...` and `go test -race ./...`; frontend `pnpm run typecheck`, `pnpm run lint`, `pnpm run check:i18n`, `pnpm run test:coverage` (plus `pnpm run build` / `task build` for the embedded frontend); documentation sync `python3 scripts/check-doc-sync.py --strict`. CI `Continuous Integration` (`ci.yaml`) runs the same jobs on every push to `develop` / `master`, on pull requests, and on `v*` tags; `Doc Sync Check` runs on pull requests and branch pushes.
+- **Semantic review (optional)**: for auth/permission, storage/migration, cross-platform protocol, CI/release or larger changes, the maintainer may ask a second coding agent in the chatroom to review the pushed commit (`git show <sha>`) against `AGENTS.md`, `CONTRIBUTING.md`, `docs/lessons.md` and `docs/adr/`. There is no separate PR review skill or PR comment workflow; review conclusions are reported in the chatroom and recorded in `PROJECT_INFO`.
+- **Release tag protection (kept)**: `v*` tags remain protected by the `Protect release tags` ruleset (`creation`, `update`, `deletion` on `refs/tags/v*`, admin `RepositoryRole:5` bypass) — see [`docs/adr/0002-release-tag-protection.md`](docs/adr/0002-release-tag-protection.md). The release job checks that the tagged commit is an ancestor of `origin/master` and runs in the protected `release` GitHub Environment (required reviewer `yuxuebao`, tag policy `v*`). Never push a `v*` test tag — it triggers the release workflow.
+- **Release secrets follow-up**: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` and `GH_PAT` are still configured as repository-level Secrets while `release` Environment Secrets are empty. Moving them into the `release` Environment and deleting the repository-level copies remains a manual maintainer follow-up (secret values cannot be copied via API).
+- **Workflow hygiene**: all repository workflows use `actions/checkout@v6` and pin every Action to a full commit SHA (with the version in a comment); upgrade actions together rather than mixing major versions, and rely on Dependabot `github-actions` weekly updates for SHA bumps.
 
 ## Documentation
 
@@ -154,15 +150,21 @@ task docs:cli:generate
 
 ## Release
 
-To make a release, just run:
+Releases are cut from `master` by the maintainer after `develop` is verified:
 
 ```bash
+# 1) ensure CI on develop is green, then fast-forward the release snapshot
+git switch master && git pull --ff-only origin master
+git merge --ff-only develop && git push origin master
+
+# 2) bump version / changelog / CLI docs and create the version commit + v* tag
 task release
+
+# 3) push the release commit and tag (tag must point to a commit on origin/master)
+git push origin master --follow-tags
 ```
 
-## Continuous deployment
-
-Pushing a `v*` tag publishes the release via GoReleaser. Release tags are protected by the `Protect release tags` ruleset (see AI agent collaboration above): only the admin role can create, move or delete them, and published version tags are immutable. The release job validates that the tag commit is on `master` and requires approval from the protected `release` GitHub Environment (required reviewer, tag policy `v*`); see `docs/adr/0003-english-gate-and-required-checks.md` for the remaining secret-migration note. Do not push throwaway `v*` tags for testing — they trigger the release workflow. There is no
+`task release` runs `task docs:cli:generate` and `commit-and-tag-version`; pushing the `v*` tag triggers the CI `release` job (GoReleaser). Release tags are protected by the `Protect release tags` ruleset (see AI agent collaboration above): only the admin role can create, move or delete them, and published version tags are immutable. The release job validates that the tag commit is on `master` and requires approval from the protected `release` GitHub Environment (required reviewer `yuxuebao`, tag policy `v*`); see `docs/adr/0002-release-tag-protection.md` and `docs/adr/0004-remove-agent-pr-gate-assets.md` for the kept hardening and the remaining secret-migration note. Do not push throwaway `v*` tags for testing — they trigger the release workflow. There is no
 deployment workflow, no cloud credential and no deployment tooling in this
 repository: operators deploy their own instance with their own tooling. See
 [docs/deployment.md](docs/deployment.md) for reverse-proxy, TLS, fail2ban and
@@ -177,7 +179,7 @@ gh auth login                                  # needs the repo scope
 bash .github/scripts/bootstrap-labels.sh        # defaults to yuxuebao/filebrowser
 ```
 
-The script is idempotent and skips labels that already exist. CODEOWNERS points to the repository owner `@yuxuebao`; update it if maintainership changes.
+The script is idempotent and skips labels that already exist.
 
 ## Translations
 

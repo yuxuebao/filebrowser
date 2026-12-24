@@ -1,6 +1,6 @@
 # 0003. Enforce English PR metadata, tighten gate exemptions, and require CI checks
 
-- 状态：已采纳
+- 状态：被 ADR-0004 取代（2026-12-24，PR 门禁与 required checks 已移除）
 - 日期：2026-12-16
 
 ## Context

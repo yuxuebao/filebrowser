@@ -23,27 +23,17 @@
 ### [2026-12-10] Documentation gap found only before push
 - **现象**: 代码修复完成，但相关用户文档未同步。
 - **根因**: 代码路径到文档的映射没有自动校验。
-- **解决方案**: 推送前执行 `python3 scripts/check-doc-sync.py --strict`（CI 的 `Doc Sync Check` 已设为 required）；新模块需在脚本 `DOC_MAP` 中登记对应文档。
+- **解决方案**: 推送前执行 `python3 scripts/check-doc-sync.py --strict`（CI 的 `Doc Sync Check` 在 PR 与 `develop`/`master` push 上运行）；新模块需在脚本 `DOC_MAP` 中登记对应文档。
 
 ### [2026-12-15] Ignoring only .workbuddy/memory left skill files tracked
-- **现象**: `.gitignore` 仅写 `.workbuddy/memory/`，`git add` 时 `.workbuddy/skills/pr-review/SKILL.md` 进入版本库。
+- **现象**: `.gitignore` 仅写 `.workbuddy/memory/`，`git add` 时 `.workbuddy/skills/...` 进入版本库。
 - **根因**: Coding Agent 本机会话目录未整目录忽略，且技能源文件被放进了不入库的目录。
-- **解决方案**: `.gitignore` 写 `.workbuddy-ai/` 与 `.workbuddy/` 整目录规则；技能源文件放 `docs/skills/`，本机复制到技能目录使用。
+- **解决方案**: `.gitignore` 写 `.workbuddy-ai/` 与 `.workbuddy/` 整目录规则；技能源文件放仓库普通目录（如 `docs/skills/`），本机复制到技能目录使用。
 
-### [2026-12-15] PR template and gate section parsing must evolve together
-- **现象**: PR 模板标题改为中英双语或勾选文案改为「不适用 / N/A」后，若门禁的 `sectionSpecs`/关键字未同步，合法 PR 会被误判缺章节或无依据。
-- **根因**: 门禁按标题精确匹配（允许尾部括号说明）与关键字正则判定，模板与脚本是两份独立文本。
-- **解决方案**: 修改 `.github/PULL_REQUEST_TEMPLATE.md` 时同步检查 `agent-pr-gate.yml` 的 `sectionSpecs`、`isNotApplicable` 关键字，并用 dry-run 覆盖样例。
-
-### [2026-12-15] Branch ruleset does not cover release tags
-- **现象**: 分支已配置保护与 required check，但 `v*` 发布 tag 仍可被任意写权限主体创建、移动或删除，并触发持有发布 Secrets 的 release 工作流。
+### [2026-12-15] Tag protection must be a separate ref namespace
+- **现象**: 即使分支有保护与 required check，`v*` 发布 tag 仍可被任意写权限主体创建、移动或删除，并触发持有发布 Secrets 的 release 工作流。
 - **根因**: 分支（`refs/heads/*`）与 tag（`refs/tags/*`）是独立 ref 命名空间；`push` tag 事件运行 tag 指向 commit 上的工作流文件。
-- **解决方案**: 为发布 tag 单独建 tag ruleset（`creation`/`update`/`deletion`，管理员 bypass，见 `docs/adr/0002-release-tag-protection.md`）；release job 走受保护的 `release` environment 并校验 tag 指向 `master`。
-
-### [2026-12-16] English gate policy must sync with template and docs
-- **现象**: 门禁新增 PR 标题/章节标题/文件名的 ASCII 英文校验后，仍保留中文/双语章节标题的模板与文档会让合法 PR 直接红灯；人工用 `dependabot/*` 分支名也能冒充 Bot 跳过检查。
-- **根因**: 语言规则只在规范文本中声明，未与模板、`sectionSpecs` 别名、Bot 豁免条件和存量文档标题一起迁移。
-- **解决方案**: PR 模板与文档章节标题统一英文 ASCII，`sectionSpecs` 只保留英文别名；Bot 豁免仅按 `pull_request.user.type == "Bot"` 判定；规则集同步 required checks 并一起改名 job 时同步更新 required check 名称。
+- **解决方案**: 为发布 tag 单独建 tag ruleset（`Protect release tags`，`creation`/`update`/`deletion`，管理员 bypass，见 `docs/adr/0002-release-tag-protection.md`）；release job 走受保护的 `release` environment 并校验 tag 指向 `master`。2026-12-24 起分支 ruleset 已移除，tag 保护保留（`docs/adr/0004`）。
 
 ### [2026-12-16] OCI LB/NLB health gate limits for active-passive
 - **现象**: OCI Load Balancer 后端健康检查拒绝 `HTTPS` 协议；LB/NLB 公网 8443 监听创建后仍不可达；NLB 沿用 `is_preserve_source=true` 会被主机防火墙拦掉。

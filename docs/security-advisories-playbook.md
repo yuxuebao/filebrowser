@@ -156,5 +156,5 @@ gh api -X PATCH .../security-advisories/GHSA-xxxx-xxxx-xxxx -f state=closed   # 
 
 ## 10. Release & publish
 
-Push the branch, open a PR, merge, tag/release the `patched_versions` you set, then publish the drafts.
+Commit and push the fix to `develop`, fast-forward `master`, cut the release tag for the `patched_versions` you set, then publish the drafts.
 Confirm outward-facing/irreversible advisory actions (close, publish) with the maintainer before doing them.
