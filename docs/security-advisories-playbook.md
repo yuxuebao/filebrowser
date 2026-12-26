@@ -21,15 +21,15 @@ All advisory state lives on GitHub and is driven with the `gh` CLI. States are
 
 ```bash
 # List by state (also: published, draft, closed)
-gh api '/repos/filebrowser/filebrowser/security-advisories?state=triage&per_page=100' \
+gh api '/repos/yuxuebao/filebrowser/security-advisories?state=triage&per_page=100' \
   --jq '.[] | {ghsa_id, severity, summary, state}'
 
 # Full report for one advisory (read .summary and .description)
-gh api /repos/filebrowser/filebrowser/security-advisories/GHSA-xxxx-xxxx-xxxx \
+gh api /repos/yuxuebao/filebrowser/security-advisories/GHSA-xxxx-xxxx-xxxx \
   --jq '.summary, "---", .description'
 ```
 
-Always pull the **published** set too — you need it to dedup against.
+Always pull the **published** set too — you need it to dedup against. For this fork, inherited published advisories live on the archived upstream repo (`filebrowser/filebrowser`); query that list **read-only** for dedup, but create, patch and close advisories only on `yuxuebao/filebrowser`.
 
 ## 2. Verify each report - do NOT trust the report text
 
@@ -59,7 +59,7 @@ Record, per advisory: verdict, the `file:line` evidence, exploitability precondi
 
 ## 3. Fix (one commit per advisory)
 
-- Branch off `master` first; never commit fixes directly to `master`.
+- Branch off `develop` (or commit directly on `develop`); never commit fixes directly to `master` — `master` is the release snapshot, fast-forwarded from `develop` at release time.
 - **One commit per fix**, each referencing the GHSA in the body (`Refs GHSA-xxxx-xxxx-xxxx`).
 - When several advisories share a root cause because parallel code paths diverged, **centralize** the logic
   (e.g. `settings.CreateUserHome` used by signup, proxy, and hook provisioning) so they cannot drift again.
@@ -82,7 +82,7 @@ field). Encode the real preconditions in the vector so the band is defensible:
   its parent). Bands: `0.1–3.9` low, `4.0–6.9` medium, `7.0–8.9` high, `9.0–10.0` critical.
 
 ```bash
-gh api -X PATCH /repos/filebrowser/filebrowser/security-advisories/GHSA-xxxx-xxxx-xxxx \
+gh api -X PATCH /repos/yuxuebao/filebrowser/security-advisories/GHSA-xxxx-xxxx-xxxx \
   -f cvss_vector_string='CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H' \
   --jq '{ghsa_id, severity, score: .cvss.score, vector: .cvss.vector_string}'
 ```

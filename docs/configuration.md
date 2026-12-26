@@ -52,8 +52,9 @@ for the security implications of the relevant options.
 | `--baseURL`, `-b` | `""` | Base URL, required for sub-path deployments; `FB_BASEURL` is a deprecated env alias for `FB_BASE_URL` |
 
 > [!IMPORTANT]
-> `2.64.x` uses a native bbolt database format. Databases created by
-> the archived upstream cannot be reused. See [Upgrading](upgrading.md).
+> `v2.63.25` and later (including `2.64.x`) use a native bbolt database format.
+> Databases created by the archived upstream (`<= v2.63.23`) or by fork `v2.63.24`
+> cannot be reused. See [Upgrading](upgrading.md).
 
 ### Command execution and file access
 
@@ -75,7 +76,7 @@ granting shell access on the host.
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
-| `--tokenExpirationTime` | `"2h"` | JWT lifetime; an empty or unparsable value falls back to 2h with a warning. See [Token revocation](token-revocation.md) |
+| `--tokenExpirationTime` | `"2h"` | JWT lifetime; an empty value silently falls back to 2h, an unparsable value falls back to 2h with a warning. See [Token revocation](token-revocation.md) |
 | `--cacheDir` | `""` | File cache directory; caching is disabled when empty |
 | `--redisCacheUrl` | `""` | Redis cache URL for multi-instance deployments |
 | `--imageProcessors` | `4` | Number of image processors |

@@ -65,7 +65,7 @@ upgrading from `2.64.1` needs nothing beyond replacing the binary.
 - Changing the password in the profile settings now logs the user out immediately. The server bumps the token epoch on every password change, which revokes the current session's JWT; staying on the page meant every subsequent request returned 401. The tab is now redirected to the login screen with a "password changed" notice (localized in all languages). The pre-existing "inactivity" logout notice, previously left in English in 18 translations, is now localized as well. The Traditional Chinese locale also received translations for 43 UI strings that had been left in English (copy/move conflict dialogs, CSV preview, command runner settings, session revocation, and the fork notice).
 - `pnpm run check:i18n` failed on Windows with `ENOENT ... 'D:\D:\...\src\i18n\en.json'`. The script built its directory from `URL.pathname`, which yields `/D:/...` on Windows; `path.join()` then treated that leading slash as a relative segment and prefixed the drive again. It now uses `fileURLToPath()`, so the parity check runs on every platform instead of only in CI.
 
-## [2.64.1](https://github.com/yuxuebao/filebrowser/compare/v2.63.23...v2.64.1) (2026-12-11)
+## [2.64.1](https://github.com/yuxuebao/filebrowser/compare/v2.63.25...v2.64.1) (2026-12-11)
 
 First release of the community-maintained fork, continuing from the archived
 upstream `v2.63.23`.

@@ -14,7 +14,7 @@ File Browser provides a file managing interface within a specified directory and
 
 > [!WARNING]
 >
-> **Database format in `2.64.x`:** the storage layer uses native bbolt buckets instead of the unmaintained `storm/v3` ORM. Databases written by the archived upstream cannot be read by `2.64.x`. Upgrading requires a fresh database and re-creating users and share links; the files you serve are untouched. Read [Upgrading](docs/upgrading.md) before you update.
+> **Database format since `v2.63.25`:** the storage layer uses native bbolt buckets instead of the unmaintained `storm/v3` ORM. Databases written by the archived upstream (`<= v2.63.23`) or by the first fork release `v2.63.24` (both `storm/v3`) cannot be read by `v2.63.25` and later (including `2.64.x`). Upgrading requires a fresh database and re-creating users and share links; the files you serve are untouched. Read [Upgrading](docs/upgrading.md) before you update.
 
 ## Module path
 
@@ -25,8 +25,9 @@ The Go module path stays `github.com/filebrowser/filebrowser/v2` so existing imp
 | Version | Status | Notes |
 | ------- | ------ | ----- |
 | `develop` (next 2.64.x) | 🚧 Unreleased | Active development |
-| 2.64.1 (this fork) | ✅ Maintained | Current release; native bbolt database format, `net/http.ServeMux` routing, hardened CSP, locale chunks loaded on demand |
+| 2.64.x (this fork) | ✅ Maintained | Current release line (see [Releases](https://github.com/yuxuebao/filebrowser/releases) for the latest tag); native bbolt database format, `net/http.ServeMux` routing, hardened CSP, locale chunks loaded on demand |
 | ≤ 2.63.23 (upstream) | ❌ Unsupported | Archived upstream; use this fork instead |
+| 2.63.24 (first fork release) | ❌ Unsupported | Still `storm/v3`; upgrade through [Upgrading](docs/upgrading.md) |
 | < 2.0 | ❌ Unsupported | — |
 
 Releases are tagged `v2.64.x` and built via GoReleaser from the `master` branch. `master` mirrors `develop` at release time, so a tagged build is exactly what passed CI on `develop`; see [CHANGELOG.md](CHANGELOG.md) for the release history. Because this fork changed the database format, read the [upgrade notes](docs/upgrading.md) when moving from an upstream build.
@@ -38,7 +39,7 @@ Two issue classes were inherited from upstream. They cannot be fully removed wit
 - **Command execution, runner, hook authentication, and hooks.** The runner has a history of vulnerabilities across multiple published advisories. All command execution is **disabled by default** (`--disableExec=true`), including hook authentication; enabling it with `--disableExec=false` grants capabilities equivalent to shell access on the host. In this fork all three paths share one command launcher, use a purpose-built command parser (POSIX quoting on Unix, `CommandLineToArgvW`-compatible quoting on Windows) with fuzz coverage instead of the abandoned `go-shlex`, and pass only a small environment allowlist to child processes, so server-side secrets are not handed to hook commands. Upstream background: [#5199](https://github.com/filebrowser/filebrowser/issues/5199). See [command execution](docs/command-execution.md).
 - **Session and JWT handling.** Sessions remain self-contained JWTs, but this fork adds a per-user token epoch: password changes and `POST /api/users/{id}/revoke` immediately invalidate all previously issued tokens for that user (see [token revocation](docs/token-revocation.md)). Per-token revocation is still unavailable, so a leaked token stays valid until the epoch is bumped or it expires; use a short `--tokenExpirationTime`. Upstream background: [#5216](https://github.com/filebrowser/filebrowser/issues/5216).
 
-Additional hardening on `develop`: routing moved from the archived `gorilla/mux` to the standard-library `net/http.ServeMux`, and a per-request CSP nonce now covers every `<script>` tag (blanket `script-src 'unsafe-inline'` was removed). `style-src` deliberately keeps `'unsafe-inline'` and no nonce, because a nonce there would disable it and break the inline styles applied at runtime by Vue, ace and video.js.
+Additional hardening (since `v2.63.25`, included in `2.64.x`): routing moved from the archived `gorilla/mux` to the standard-library `net/http.ServeMux`, and a per-request CSP nonce now covers every `<script>` tag (blanket `script-src 'unsafe-inline'` was removed). `style-src` deliberately keeps `'unsafe-inline'` and no nonce, because a nonce there would disable it and break the inline styles applied at runtime by Vue, ace and video.js.
 
 **Deployment guidance:**
 

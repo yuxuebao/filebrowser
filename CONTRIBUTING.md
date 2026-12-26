@@ -27,6 +27,8 @@ CI and release builds pin the following versions; use the same ones locally to a
 | Node.js | 24.x |
 | pnpm | as declared by `packageManager` in `frontend/package.json` |
 | Task | any recent version (`go-task/setup-task@v2` in CI) |
+| golangci-lint | `v2.16.0` (pinned in `.github/workflows/ci.yaml`; run by `golangci/golangci-lint-action` v9) |
+| GoReleaser | `v2.20.7` (pinned in `.github/workflows/ci.yaml`; run by `goreleaser/goreleaser-action` v7) |
 
 ## Build
 
@@ -164,11 +166,9 @@ task release
 git push origin master --follow-tags
 ```
 
-`task release` runs `task docs:cli:generate` and `commit-and-tag-version`; pushing the `v*` tag triggers the CI `release` job (GoReleaser). Release tags are protected by the `Protect release tags` ruleset (see AI agent collaboration above): only the admin role can create, move or delete them, and published version tags are immutable. The release job validates that the tag commit is on `master` and requires approval from the protected `release` GitHub Environment (required reviewer `yuxuebao`, tag policy `v*`); see `docs/adr/0002-release-tag-protection.md` and `docs/adr/0004-remove-agent-pr-gate-assets.md` for the kept hardening and the remaining secret-migration note. Do not push throwaway `v*` tags for testing — they trigger the release workflow. There is no
-deployment workflow, no cloud credential and no deployment tooling in this
-repository: operators deploy their own instance with their own tooling. See
-[docs/deployment.md](docs/deployment.md) for reverse-proxy, TLS, fail2ban and
-self-registration guidance that applies to any host.
+`task release` runs `task docs:cli:generate` and `commit-and-tag-version`; pushing the `v*` tag triggers the CI `release` job (GoReleaser). Release tags are protected by the `Protect release tags` ruleset (see AI agent collaboration above): only the admin role can create, move or delete them, and published version tags are immutable. The release job validates that the tag commit is on `master` and requires approval from the protected `release` GitHub Environment (required reviewer `yuxuebao`, tag policy `v*`); see `docs/adr/0002-release-tag-protection.md` and `docs/adr/0004-remove-agent-pr-gate-assets.md` for the kept hardening and the remaining secret-migration note.
+
+Do not push throwaway `v*` tags for testing — they trigger the release workflow. There is no deployment workflow, no cloud credential and no deployment tooling in this repository: operators deploy their own instance with their own tooling. See [docs/deployment.md](docs/deployment.md) for reverse-proxy, TLS, fail2ban and self-registration guidance that applies to any host.
 
 ## Repository bootstrap
 

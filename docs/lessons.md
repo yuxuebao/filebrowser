@@ -28,44 +28,14 @@
 ### [2026-12-15] Ignoring only .workbuddy/memory left skill files tracked
 - **现象**: `.gitignore` 仅写 `.workbuddy/memory/`，`git add` 时 `.workbuddy/skills/...` 进入版本库。
 - **根因**: Coding Agent 本机会话目录未整目录忽略，且技能源文件被放进了不入库的目录。
-- **解决方案**: `.gitignore` 写 `.workbuddy-ai/` 与 `.workbuddy/` 整目录规则；技能源文件放仓库普通目录（如 `docs/skills/`），本机复制到技能目录使用。
+- **解决方案**: `.gitignore` 写 `.workbuddy-ai/` 与 `.workbuddy/` 整目录规则；技能源文件放仓库普通目录（如 `docs/` 下的普通文件或项目约定的 skills 目录），本机复制到技能目录使用。
 
 ### [2026-12-15] Tag protection must be a separate ref namespace
 - **现象**: 即使分支有保护与 required check，`v*` 发布 tag 仍可被任意写权限主体创建、移动或删除，并触发持有发布 Secrets 的 release 工作流。
 - **根因**: 分支（`refs/heads/*`）与 tag（`refs/tags/*`）是独立 ref 命名空间；`push` tag 事件运行 tag 指向 commit 上的工作流文件。
 - **解决方案**: 为发布 tag 单独建 tag ruleset（`Protect release tags`，`creation`/`update`/`deletion`，管理员 bypass，见 `docs/adr/0002-release-tag-protection.md`）；release job 走受保护的 `release` environment 并校验 tag 指向 `master`。2026-12-24 起分支 ruleset 已移除，tag 保护保留（`docs/adr/0004`）。
 
-### [2026-12-16] OCI LB/NLB health gate limits for active-passive
-- **现象**: OCI Load Balancer 后端健康检查拒绝 `HTTPS` 协议；LB/NLB 公网 8443 监听创建后仍不可达；NLB 沿用 `is_preserve_source=true` 会被主机防火墙拦掉。
-- **根因**: OCI LB 健康检查只接受 `HTTP`/`TCP`；公网入口流量受 LB/NLB 所在子网安全列表约束；NLB 源 IP 保留会改变后端看到的来源地址。
-- **解决方案**: 增加仅内部可达的明文 HTTP 健康监听（`--healthAddress/--healthPort`）供 `/ready` 检查；在安全列表放行 0.0.0.0/0 TCP 8443；NLB 的 filebrowser 后端集设 `is_preserve_source=false`，主机防火墙只放行 VCN 私网段。
-
-### [2026-12-16] lsyncd 2.2.3 config keys and delayed sync window
-- **现象**: `lsyncd` 启动后日志无输出或 rsync 未传文件；配置报 `rsync.delete`/`rsync.numeric_ids` unknown。
-- **根因**: lsyncd 2.2.3 的 `delete` 属于 `sync` 块而不是 `rsync` 表；`numeric_ids`/`chmod` 需通过 `_extra` 传给 rsync；默认 `maxDelays` 会让同步有数秒延迟。
-- **解决方案**: 用 `lsyncd -nodaemon /etc/lsyncd/lsyncd.conf.lua` 校验配置，`delete = true` 放在 `sync` 内，其余 rsync 选项放 `_extra`；验证同步时等待一个延迟周期。
-
-### [2026-12-16] lsyncd LSB init script reports active after external kill
-- **现象**: 主备切换后停止旧主 `lsyncd`，回切时 `systemctl start lsyncd` 返回成功且状态显示 `active (exited)`，但 `pgrep -x lsyncd` 无进程，文件同步未恢复。
-- **根因**: lsyncd 使用 SysV LSB init 脚本，systemd 仅跟踪 init 脚本的退出状态；外部 `pkill`/`kill` 停止守护进程后状态可能仍显示为 active，后续 `start` 变成空操作。
-- **解决方案**: 切换脚本使用 `/etc/init.d/lsyncd restart` 启动，并在之后用 `pgrep -x lsyncd` 校验进程存在；不要只依赖 `systemctl start` 的返回码。
-
 ### [2026-12-17] External file drop on a folder item moved selected files
 - **现象**: 列表已有选中项时从桌面拖文件到文件夹图标，选中项被移动，同时被拖入文件也开始上传；部分浏览器拖入目录无反应。
 - **根因**: ListingItem 的 drop 只凭 selectedCount 判断内部拖拽，未区分外部文件拖入；document 层又依赖 `dataTransfer.files.length`，而 Firefox 拖入目录时该列表为空。
 - **解决方案**: 新增 `isExternalFileDrop()` 按 `items`/`files`/`types` 判定外部拖入，ListingItem 遇外部拖入直接返回交给 document 层；`scanFiles` 补错误回调并兜底空结果与 `getAsFile()`。
-
-### [2026-12-18] rsync 3.5.2 partial basis error breaks lsyncd
-- **现象**: `lsyncd` 批量同步文件后退出，日志出现 `rsync: refusing unconfined partial basis`（exitcode 2），主备文件停止同步。
-- **根因**: `--delay-updates` 隐式启用 `.~tmp~` partial dir，`maxProcesses = 2` 时多个 rsync 进程并发共用该目录；rsync 3.5.2 daemon 端在 `use chroot = yes` 下校验 partial basis 失败并拒绝接收。
-- **解决方案**: 保留 `use chroot = yes`，lsyncd 配置移除 `--delay-updates` 并将 `maxProcesses` 设为 `1`；修改前备份 `/etc/lsyncd/lsyncd.conf.lua`。
-
-### [2026-12-18] HA watchdog must verify real processes and listening ports
-- **现象**: active 节点 `lsyncd` 退出后文件长期不同步；standby 的 `rsyncd` 停止后 lsyncd 推送持续失败。
-- **根因**: `lsyncd` 为 SysV LSB 脚本，`systemctl is-active` 可能误报 `active (exited)`；`rsyncd` 即使进程存在也可能未监听 873 端口，systemd `Restart=on-failure` 不会处理。
-- **解决方案**: watchdog 在 active 节点用 `pgrep -x lsyncd` 判断并重启 `lsyncd`；两台节点检查 `rsyncd` 服务状态与 873 端口监听，异常时重启并带 60 秒冷却；连续失败阈值调整为 6（约 90 秒自动切换）。
-
-### [2026-12-18] Snapshot pull timer never fires after late start
-- **现象**: 主备切换后在 standby 上 `systemctl enable --now fb-snapshot-pull.timer` 显示 active，但 `systemctl list-timers` 的 NEXT 为 `-`，`snapshots-incoming` 长期不更新。
-- **根因**: 定时器仅配置 `OnBootSec=30s` 与 `OnUnitActiveSec=1min`；系统启动很久后再启用定时器时 `OnBootSec` 已过期且没有上次触发记录，不会产生下一次触发时间。
-- **解决方案**: 将 `OnBootSec=30s` 改为 `OnActiveSec=30s`，再配合 `OnUnitActiveSec=1min` 周期触发；启用后确认 `list-timers` 出现 NEXT 时间。

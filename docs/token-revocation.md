@@ -47,8 +47,8 @@ decodes as `0`, and tokens minted without an epoch claim are treated as epoch
 `0`, so they stay valid until their `exp`. After a password change or a revoke
 call, older tokens stop working.
 
-Databases created by the archived upstream `v2.63.23` use the old `storm/v3`
-object layout and **cannot be opened** by `2.64.x`, which uses native bbolt
+Databases created by the archived upstream `v2.63.23` or by fork `v2.63.24` use the old `storm/v3`
+object layout and **cannot be opened** by `v2.63.25` and later (including `2.64.x`), which use native bbolt
 buckets. See [Upgrading](upgrading.md) for the
 fresh-database procedure; user records and their tokens are re-created from
 scratch as part of that process.

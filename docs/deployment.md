@@ -2,7 +2,7 @@
 
 The repository ships a [`compose.yaml`](../compose.yaml) example that includes an optional Redis cache for user sessions. It requires a password supplied from the environment — there is deliberately no default:
 
-Pin the image tag to the release you actually run (for example `yuxuebao/filebrowser:v2.64.1`); `latest` moves and cannot be verified. Only tagged `2.64.x` releases are supported.
+Pin the image tag to the release you actually run (for example `yuxuebao/filebrowser:v2.64.4`); `latest` moves and cannot be verified. Only tagged `2.64.x` releases are supported.
 
 ```sh
 cp .env.example .env
@@ -64,7 +64,7 @@ network (for example via host firewall rules).
 
 
 
-Do not expose File Browser directly to the public internet. Terminate TLS at a reverse proxy and let the app listen on loopback only:
+Do not expose File Browser directly to the public internet. For single-instance deployments, terminate TLS at a reverse proxy and let the app listen on loopback only. (The active-passive pattern in [active-passive-ha.md](active-passive-ha.md) is a controlled exception: filebrowser terminates TLS itself behind a load balancer, and host firewall rules restrict the listener to the load-balancer network.)
 
 ```sh
 filebrowser config set --address 127.0.0.1 --port 8080
@@ -89,8 +89,8 @@ server {
         proxy_set_header Host              $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         # Override, do not append: File Browser trusts the first public IP in
-        # X-Forwarded-For for rate-limit / fail2ban logging. Appending would let
-        # a client spoof its address via a crafted header.
+        # X-Forwarded-For for access logging / fail2ban matching. Appending would
+        # let a client spoof its address via a crafted header.
         proxy_set_header X-Forwarded-For   $remote_addr;
         proxy_set_header X-Real-IP         $remote_addr;
 

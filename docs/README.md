@@ -4,7 +4,7 @@
 
 > [!NOTE]
 >
-> **This fork is actively maintained.** The original upstream was archived on 2026-09-01; this fork continues from `v2.63.23`, with development on `develop` and releases cut from `master`. For the known inherited security issues and hardening guidance, read the [README](../README.md#security).
+> **This fork is actively maintained.** The original upstream was archived on 2026-09-01; this fork continues from `v2.63.23` (first fork release `v2.63.24`; native bbolt since `v2.63.25`), with development on `develop` and releases cut from `master`. For the known inherited security issues and hardening guidance, read the [README](../README.md#security).
 
 File Browser provides a file managing interface within a specified directory and it can be used to upload, delete, preview and edit your files. It is a **create-your-own-cloud**-kind of software where you can just install it on your server, direct it to a path and access your files through a nice web interface.
 
@@ -25,7 +25,7 @@ File Browser provides a file managing interface within a specified directory and
 
 > [!IMPORTANT]
 >
-> Upgrading an existing instance? `2.64.x` uses a native bbolt database format instead of `storm/v3`, so databases written by the archived upstream cannot be reused. Follow [Upgrading](upgrading.md) before deploying `2.64.1` or later.
+> Upgrading an existing instance? `v2.63.25` and later (including `2.64.x`) use a native bbolt database format instead of `storm/v3`, so databases written by the archived upstream (`<= v2.63.23`) or by fork `v2.63.24` cannot be reused. Follow [Upgrading](upgrading.md) before deploying `v2.63.25` or later.
 
 Project-level documents live in the repository root: [README](../README.md), [Building File Browser](../CONTRIBUTING.md), [Security Policy](../SECURITY.md), [Code of Conduct](../CODE-OF-CONDUCT.md), [Changelog](../CHANGELOG.md) and [License](../LICENSE).
 

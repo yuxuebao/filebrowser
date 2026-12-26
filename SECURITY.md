@@ -6,9 +6,10 @@ This is a community-maintained fork of the archived upstream File Browser projec
 
 | Version | Supported |
 | ------- | --------- |
-| 2.64.1 (this fork, current release) | ✅ |
+| 2.64.x (this fork, current release line) | ✅ |
 | `develop` (next 2.64.x, unreleased) | 🚧 not for production |
 | ≤ v2.63.23 (archived upstream) | ❌ |
+| v2.63.24 (first fork release, storm/v3) | ❌ |
 | < 2.0 | ❌ |
 
 ## Known inherited issues (out of scope for new reports)
@@ -20,7 +21,7 @@ The following two classes were inherited from upstream and are documented in [RE
 
 If you have a concrete, novel exploit against either class that materially changes the documented risk, report it privately with a clear explanation of why it is distinct.
 
-## Hardening on `develop`
+## Hardening since `v2.63.25`
 
 The mitigations this fork adds to those inherited classes, in the areas the runner and the asset handler touch:
 

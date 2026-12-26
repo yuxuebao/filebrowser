@@ -1,8 +1,8 @@
 # Upgrading
 
-This fork continues directly from the archived upstream `v2.63.23`.
+This fork continues directly from the archived upstream `v2.63.23`. Its first fork release was `v2.63.24` (still `storm/v3`); the storage backend switched to native bbolt in `v2.63.25`.
 
-> **Database format change (this release):** the storage backend now uses a native bbolt layout (`config`, `users`, `shares` buckets with JSON values) instead of the storm/v3 object mapping. The on-disk format is **not** compatible with databases written by the archived upstream. There is no in-place data migration: a fresh database must be initialized and users/share links recreated. See [Upgrading from storm-based builds](#upgrading-from-storm-based-builds) below.
+> **Database format change (since `v2.63.25`):** the storage backend uses a native bbolt layout (`config`, `users`, `shares` buckets with JSON values) instead of the storm/v3 object mapping. The on-disk format is **not** compatible with databases written by the archived upstream (`<= v2.63.23`) or by the first fork release `v2.63.24` (both `storm/v3`). There is no in-place data migration: a fresh database must be initialized and users/share links recreated. See [Upgrading from storm-based builds](#upgrading-from-storm-based-builds) below.
 
 ## Before you start
 
@@ -15,9 +15,9 @@ This fork continues directly from the archived upstream `v2.63.23`.
 2. **Record your current version.** `filebrowser version` prints the running version; note it so you can identify the exact previous build.
 3. **Review [SECURITY.md](../SECURITY.md)** and the [Security section](../README.md#security) of the README, especially if you currently allow command execution or expose the app publicly.
 
-## Upgrading from storm-based builds (upstream <= v2.63.23)
+## Upgrading from storm-based builds (upstream <= v2.63.23 and fork v2.63.24)
 
-The fork no longer reads the storm/v3 object layout. Upgrading requires a fresh database:
+Since `v2.63.25` the fork no longer reads the storm/v3 object layout. Upgrading requires a fresh database:
 
 ```sh
 # 1. stop the old service (example with systemd)
@@ -55,21 +55,21 @@ After the first login, re-create your users and share links. File paths themselv
 
 ## Compatibility matrix
 
-| From \ To | 2.64.x (native bbolt) | upstream ≤ v2.63.23 (storm) |
-|-----------|------------------------|------------------------------|
-| 2.64.x (native bbolt) | ✅ in-place | ❌ old binaries cannot read the new format |
-| upstream ≤ v2.63.23 (storm) | ⚠️ fresh database + re-create users/shares | ✅ in-place |
+| From \ To | ≥ v2.63.25 (native bbolt) | upstream ≤ v2.63.23 / fork v2.63.24 (storm) |
+|-----------|---------------------------|---------------------------------------------|
+| ≥ v2.63.25 (native bbolt) | ✅ in-place | ❌ old binaries cannot read the new format |
+| upstream ≤ v2.63.23 / fork v2.63.24 (storm) | ⚠️ fresh database + re-create users/shares | ✅ in-place |
 
 Database schema version is `2` in both layouts, but the key/value encoding differs. Files on disk are portable; the metadata database is not.
 
 ## Rolling back
 
 1. Stop the service.
-2. Restore the storm-format `filebrowser.db` backup taken before the upgrade.
+2. Restore the storm-format `filebrowser.db` backup taken before the upgrade (only needed when rolling back across the `v2.63.25` bbolt boundary; within the bbolt line the database format is unchanged and no restore is required).
 3. Reinstall the previous binary or pinned image tag.
 4. Start and verify settings, users, and share links.
 
-A rollback is a file/image swap plus restoring the old database; no schema downgrade step is needed.
+A rollback is a file/image swap plus (across the bbolt boundary) restoring the old database; no schema downgrade step is needed.
 
 ## Future schema changes
 
