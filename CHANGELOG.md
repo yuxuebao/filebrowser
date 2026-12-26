@@ -2,9 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
-## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.64.4...develop)
+## [Unreleased](https://github.com/yuxuebao/filebrowser/compare/v2.64.5...develop)
 
-Work on `develop` since `v2.64.4`. This section will become the next `2.64.x` release.
+Work on `develop` since `v2.64.5`. This section will become the next `2.64.x` release.
+
+## [2.64.5](https://github.com/yuxuebao/filebrowser/compare/v2.64.4...v2.64.5) (2026-12-26)
+
+Patch release on top of `v2.64.4`, hardening drag-and-drop file and folder upload. No configuration or database changes: existing bbolt databases are upgraded in place.
 
 ### Bug Fixes
 
