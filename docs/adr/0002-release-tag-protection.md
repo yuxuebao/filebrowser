@@ -14,6 +14,6 @@
 ## Consequences
 
 - 非管理员写权限主体无法创建、移动或删除 `v*` 发布 tag；已发布版本号不可重指向其他提交。
-- bypass 按仓库角色生效，管理员本人的令牌泄露仍可绕过；发布密钥迁入带 Required reviewers 的 GitHub Environment 为后续加固项。
+- bypass 按仓库角色生效，管理员本人的令牌泄露仍可绕过；发布密钥迁入 GitHub Environment 为后续加固项。2026-12-26 移除 `release` environment 的 Required reviewers `yuxuebao`（单人维护无需自己审批自己），保留仅允许 `v*` tag 的部署分支策略。
 - 禁止推送 `v*` 测试 tag（会真实触发 release 工作流）；验证规则集需使用非管理员身份或查看 Settings → Rules → Rule insights。
 - 注：分支 ruleset `Agent PR gate and branch protection` 已于 2026-12-24 随 `docs/adr/0004-remove-agent-pr-gate-assets.md` 移除；本 ADR 的 tag ruleset 与 `release` environment 保留不变。

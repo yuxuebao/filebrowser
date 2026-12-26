@@ -56,7 +56,7 @@ python3 scripts/check-doc-sync.py --strict
 
 ## 5. Never Do (Red Lines)
 
-- ❌ 严禁直接向 `master` 推送内容或打发布 tag；功能/修复一律落 `develop`。维护者按 `CONTRIBUTING.md` 发布流程快进 `master` 并从 `master` 打 `v*` 发布 tag 属唯一例外（`v*` tag 受 `Protect release tags` ruleset 保护，release job 需 `release` environment 审批，见 `docs/adr/0002`、`docs/adr/0004`）。
+- ❌ 严禁直接向 `master` 推送内容或打发布 tag；功能/修复一律落 `develop`。维护者按 `CONTRIBUTING.md` 发布流程快进 `master` 并从 `master` 打 `v*` 发布 tag 属唯一例外（`v*` tag 受 `Protect release tags` ruleset 保护，release job 运行在仅允许 `v*` tag 的 `release` environment，无必需审批人——单人维护无需自审，见 `docs/adr/0002`、`docs/adr/0004`）。
 - ❌ 严禁使用 `git push --force` 覆盖远端分支历史；严禁删除 `develop`/`master` 分支或改写已推送历史。
 - ❌ 严禁为跳过报错而禁用测试、注释 Lint 规则或降级核心依赖版本。
 - ❌ 严禁提交 `deploy/`、`deploy-local.sh`、`deploy-release.sh`、`scripts/` 下本地私有部署脚本或个人环境信息。

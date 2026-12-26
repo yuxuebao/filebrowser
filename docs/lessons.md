@@ -39,3 +39,8 @@
 - **现象**: 列表已有选中项时从桌面拖文件到文件夹图标，选中项被移动，同时被拖入文件也开始上传；部分浏览器拖入目录无反应。
 - **根因**: ListingItem 的 drop 只凭 selectedCount 判断内部拖拽，未区分外部文件拖入；document 层又依赖 `dataTransfer.files.length`，而 Firefox 拖入目录时该列表为空。
 - **解决方案**: 新增 `isExternalFileDrop()` 按 `items`/`files`/`types` 判定外部拖入，ListingItem 遇外部拖入直接返回交给 document 层；`scanFiles` 补错误回调并兜底空结果与 `getAsFile()`。
+
+### [2026-12-26] Single-maintainer release environment must not require self-approval
+- **现象**: `release` environment 配置 Required reviewers = `yuxuebao` 后，维护者推 `v*` tag 触发的 Release job 长期停在 `waiting`，须本人打开审批页点 Approve 才会执行 GoReleaser。
+- **根因**: GitHub Environment 的 required reviewers 无法按触发者豁免；单人维护时审批人与发布者是同一人，只增加手工阻塞而不增加制衡（`prevent_self_review: false` 且管理员 bypass 本就存在）。
+- **解决方案**: 通过 `PUT /repos/{owner}/{repo}/environments/release` 传 `{"reviewers": null, "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}` 移除必需审批人，保留仅允许 `v*` tag 的部署策略；配合 tag ruleset 与 `release` job 的 `origin/master` 祖先校验兜底。注意：移除审批人时正在 `waiting` 的 job 会直接以 `failure`（无 steps/日志）结束，需重跑该 job。
